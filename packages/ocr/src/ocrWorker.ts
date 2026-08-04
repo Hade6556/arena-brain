@@ -9,7 +9,24 @@ const CHAR_WHITELIST =
   "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789'!:-. ";
 
 export class TesseractOcrEngine implements OcrEngine {
-  private constructor(private readonly scheduler: Scheduler) {}
+  /**
+   * scheduler.terminate() kills the worker threads WITHOUT settling their
+   * in-flight recognize promises (tesseract.js discards the job queue and the
+   * workers never post their result message), so anything awaiting
+   * recognizeLine would hang forever. Racing every job against this rejection
+   * guarantees callers always settle — dispose during a scan surfaces as a
+   * per-slot error, not a permanently wedged scan loop.
+   */
+  private terminated: Promise<never> | null = null;
+  private rejectTerminated: ((err: Error) => void) | null = null;
+
+  private constructor(private readonly scheduler: Scheduler) {
+    this.terminated = new Promise<never>((_resolve, reject) => {
+      this.rejectTerminated = reject;
+    });
+    // avoid an unhandled-rejection warning when dispose fires with no job in flight
+    this.terminated.catch(() => {});
+  }
 
   static async create(opts?: {
     cachePath?: string;
@@ -57,11 +74,14 @@ export class TesseractOcrEngine implements OcrEngine {
   }
 
   async recognizeLine(png: Buffer): Promise<{ text: string; confidence: number }> {
-    const { data } = await this.scheduler.addJob('recognize', png);
+    const job = this.scheduler.addJob('recognize', png);
+    const { data } =
+      this.terminated === null ? await job : await Promise.race([job, this.terminated]);
     return { text: data.text.trim(), confidence: data.confidence / 100 };
   }
 
   async dispose(): Promise<void> {
+    this.rejectTerminated?.(new Error('TesseractOcrEngine disposed'));
     await this.scheduler.terminate();
   }
 }

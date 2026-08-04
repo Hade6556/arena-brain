@@ -52,4 +52,25 @@ describe.skipIf(OFFLINE)('OCR e2e: synthetic augment cards resolve to catalog id
     if (misses.length > 0) console.warn('[ocr e2e] misses:', misses);
     expect(correct / sample.length).toBeGreaterThanOrEqual(0.9);
   }, 120_000);
+
+  // scheduler.terminate() strands in-flight recognize promises (tesseract.js
+  // discards the job queue; terminated workers never post results), which
+  // would wedge anything awaiting recognizeLine — the scan loop's scanBusy
+  // guard would then stay latched for the whole process. The engine must
+  // settle every outstanding call on dispose.
+  it('dispose settles in-flight recognizeLine calls instead of hanging them', async () => {
+    if (engine === null) return;
+    const own = await TesseractOcrEngine.create({ cachePath: CACHE_PATH });
+    const png = await renderLine('Warmup Routine', 600, 40);
+    const inflight = own.recognizeLine(png).then(
+      () => 'resolved' as const,
+      () => 'rejected' as const,
+    );
+    await own.dispose();
+    const outcome = await Promise.race([
+      inflight,
+      new Promise<'hung'>((resolve) => setTimeout(() => resolve('hung'), 10_000)),
+    ]);
+    expect(outcome === 'resolved' || outcome === 'rejected').toBe(true);
+  }, 60_000);
 });

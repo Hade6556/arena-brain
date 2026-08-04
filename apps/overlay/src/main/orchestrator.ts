@@ -966,6 +966,16 @@ export class Orchestrator {
         ...(workerPath !== undefined ? { workerPath } : {}),
         ...(corePath !== undefined ? { corePath } : {}),
       });
+      // create() spans seconds on a cold start (traineddata + 3 worker spawns);
+      // a kill switch or OCR-disable that fired mid-await must win — installing
+      // the engine anyway would overwrite ocrStatus 'off' and leak the workers.
+      if (this.ocrKilled || !this.ocrEnabled()) {
+        this.logger.info('ocr', 'engine init discarded — OCR was disabled during startup');
+        void ocr.dispose().catch((err: unknown) => {
+          this.logger.warn('ocr', 'discarding mid-init engine failed', err);
+        });
+        return false;
+      }
       const capture = new native.NodeScreenshotsCaptureSource();
       this.ocrEngine = ocr;
       this.captureSource = capture;
@@ -1262,6 +1272,10 @@ export class Orchestrator {
     this.ocrNative = null;
     this.lastProbeFrame = null;
     this.lastProbeFrameAt = Number.NEGATIVE_INFINITY;
+    // Without the probe loop nothing else will ever clear a published offer
+    // (phase-exit clearing is skipped for probe-corroborated offers), so a
+    // stale panel would be republished by the heartbeat until game over.
+    this.clearOffer('ocr disposed');
     if (engine !== null) {
       void engine.dispose().catch((err: unknown) => {
         this.logger.warn('ocr', 'engine dispose failed', err);

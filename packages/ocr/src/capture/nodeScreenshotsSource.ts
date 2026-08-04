@@ -42,8 +42,10 @@ export class NodeScreenshotsCaptureSource implements CaptureSource, FrameSource 
   /**
    * node-screenshots' toRaw byte order is undocumented; a BGRA frame would
    * silently skew every grayscale mean downstream (probe thresholds, OCR
-   * polarity flip). Detected once per process by comparing toRaw bytes against
-   * the same image decoded from toPng, then cached.
+   * polarity flip). Detected by comparing toRaw bytes against the same image
+   * decoded from toPng. Only a DEFINITE verdict is cached: an achromatic frame
+   * (every sampled pixel r===b, e.g. a grayscale loading screen) proves
+   * nothing, so detection retries on later frames until one is chromatic.
    */
   private static rawIsBgra: boolean | null = null;
 
@@ -60,35 +62,36 @@ export class NodeScreenshotsCaptureSource implements CaptureSource, FrameSource 
     const scaleX = image.width / monitor.width();
     const scaleY = image.height / monitor.height();
 
-    const coversMonitor =
-      windowBounds.x === monitor.x() &&
-      windowBounds.y === monitor.y() &&
-      windowBounds.width === monitor.width() &&
-      windowBounds.height === monitor.height();
+    const left = clamp(
+      Math.round((windowBounds.x - monitor.x()) * scaleX),
+      0,
+      Math.max(0, image.width - 1),
+    );
+    const top = clamp(
+      Math.round((windowBounds.y - monitor.y()) * scaleY),
+      0,
+      Math.max(0, image.height - 1),
+    );
+    const width = clamp(Math.round(windowBounds.width * scaleX), 1, image.width - left);
+    const height = clamp(Math.round(windowBounds.height * scaleY), 1, image.height - top);
 
-    let windowImage: Image = image;
-    if (!coversMonitor) {
-      const left = clamp(
-        Math.round((windowBounds.x - monitor.x()) * scaleX),
-        0,
-        Math.max(0, image.width - 1),
-      );
-      const top = clamp(
-        Math.round((windowBounds.y - monitor.y()) * scaleY),
-        0,
-        Math.max(0, image.height - 1),
-      );
-      const width = clamp(Math.round(windowBounds.width * scaleX), 1, image.width - left);
-      const height = clamp(Math.round(windowBounds.height * scaleY), 1, image.height - top);
-      windowImage = await image.crop(left, top, width, height);
-    }
+    // Compare the COMPUTED crop against the image instead of comparing window
+    // bounds (Electron DIP) with monitor dimensions (node-screenshots units) —
+    // whatever the unit systems, a crop that spans the whole bitmap means the
+    // window covers the monitor and cropping would only cost time.
+    const coversImage =
+      left === 0 &&
+      top === 0 &&
+      Math.abs(width - image.width) <= 2 &&
+      Math.abs(height - image.height) <= 2;
+    const windowImage: Image = coversImage ? image : await image.crop(left, top, width, height);
 
     if (NodeScreenshotsCaptureSource.rawIsBgra === null) {
       NodeScreenshotsCaptureSource.rawIsBgra = await detectBgra(windowImage);
     }
 
     const data = await windowImage.toRaw(true);
-    if (NodeScreenshotsCaptureSource.rawIsBgra) swapRedBlueInPlace(data);
+    if (NodeScreenshotsCaptureSource.rawIsBgra === true) swapRedBlueInPlace(data);
     return { data, width: windowImage.width, height: windowImage.height, channels: 4 };
   }
 
@@ -121,9 +124,11 @@ export class NodeScreenshotsCaptureSource implements CaptureSource, FrameSource 
  * Compare toRaw bytes against a PNG round trip of the same image. PNG decode
  * is authoritative RGB order, so a swapped red/blue pair identifies BGRA.
  * Samples until it finds a pixel where red and blue actually differ; a frame
- * with r===b everywhere sampled is order-agnostic and needs no swap.
+ * with r===b everywhere sampled proves nothing — return null (indeterminate)
+ * so the caller retries on a later, chromatic frame instead of caching a
+ * verdict a grayscale loading screen cannot support.
  */
-async function detectBgra(image: Image): Promise<boolean> {
+async function detectBgra(image: Image): Promise<boolean | null> {
   const raw = await image.toRaw(true);
   const png = await image.toPng(true);
   const { data: rgb, info } = await sharp(png)
@@ -139,7 +144,7 @@ async function detectBgra(image: Image): Promise<boolean> {
     if (r === b) continue;
     return raw[o] === b && raw[o + 2] === r;
   }
-  return false;
+  return null;
 }
 
 function swapRedBlueInPlace(data: Buffer): void {
