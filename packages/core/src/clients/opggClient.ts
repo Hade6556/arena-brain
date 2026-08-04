@@ -299,8 +299,24 @@ export class CachedStatsProvider implements StatsProvider {
     }
   }
 
+  /** Lazily-parsed all-champion priors bundle (data/snapshots/priors.json). */
+  private priorsBundle: Map<number, ChampionStatPriors> | null | undefined;
+
   private readSnapshot(championId: number, patch: string, now: number): ChampionStatPriors | null {
     if (this.snapshotDir === undefined) return null;
+
+    // Preferred: the single all-champion priors.json written by fetch-static
+    // --champs all. Parsed once, indexed thereafter — and present for a fresh
+    // clone, unlike the gitignored per-champion opgg/<id>.json files that left
+    // ~230 champions with source:'none' offline.
+    if (this.priorsBundle === undefined) {
+      this.priorsBundle = loadPriorsSnapshot(this.snapshotDir);
+    }
+    const bundled = this.priorsBundle?.get(championId);
+    if (bundled !== undefined) return { ...bundled, source: 'snapshot' };
+
+    // Legacy fallback: per-champion raw OP.GG payloads (kept for existing
+    // tests and old snapshot dirs).
     try {
       const file = join(this.snapshotDir, 'opgg', `${championId}.json`);
       const parsed: unknown = JSON.parse(readFileSync(file, 'utf8'));
@@ -311,5 +327,28 @@ export class CachedStatsProvider implements StatsProvider {
     } catch {
       return null;
     }
+  }
+}
+
+/**
+ * Load the all-champion priors bundle written by `fetch-static --champs all`.
+ * Malformed entries are dropped individually rather than nulling the file.
+ * Returns null when the file is absent/unreadable.
+ */
+export function loadPriorsSnapshot(dir: string): Map<number, ChampionStatPriors> | null {
+  try {
+    const parsed: unknown = JSON.parse(readFileSync(join(dir, 'priors.json'), 'utf8'));
+    if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) return null;
+    const out = new Map<number, ChampionStatPriors>();
+    for (const [key, value] of Object.entries(parsed)) {
+      const championId = Number(key);
+      if (!Number.isFinite(championId)) continue;
+      if (!looksLikePriors(value)) continue;
+      if (value.championId !== championId) continue;
+      out.set(championId, value);
+    }
+    return out.size > 0 ? out : null;
+  } catch {
+    return null;
   }
 }

@@ -12,7 +12,8 @@
     "test": "pnpm -r --no-bail test",
     "dev:overlay": "pnpm --filter @arena-brain/overlay dev",
     "dev:replay": "pnpm --filter @arena-brain/replay-server start",
-    "fetch-static": "pnpm --filter @arena-brain/fetch-static start"
+    "fetch-static": "pnpm --filter @arena-brain/fetch-static start",
+    "fetch-static:release": "pnpm --filter @arena-brain/fetch-static start -- --champs all"
   },
   "pnpm": {
     "supportedArchitectures": {

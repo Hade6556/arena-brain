@@ -16,12 +16,17 @@ import {
   buildViewModel,
   CachedStatsProvider,
   loadCatalogsFromSnapshotDir,
+  deriveRoster,
+  extractChampSelectPicks,
+  findLockfile,
+  getChampSelectSession,
+  AugmentTierProvider,
 } from '@arena-brain/core';
 // PURE entry only. Everything native (tesseract.js / sharp / node-screenshots)
 // is loaded through a dynamic import inside ensureOcrEngine() so a broken native
 // binary degrades OCR instead of killing the whole main process at import time.
 import { DEFAULT_16X9_PRESET } from '@arena-brain/ocr';
-import { ARENA_GAME_MODE, IPC } from '@arena-brain/shared';
+import { ARENA_GAME_MODE, IPC, STAT_SHARDS } from '@arena-brain/shared';
 import type {
   AppSettings,
   Catalogs,
@@ -41,7 +46,13 @@ import type {
   ReplayControlPayload,
   RoundEstimate,
 } from '@arena-brain/shared';
-import type { EngineContext, IncomeEdge, LiveClientError, PhaseChange } from '@arena-brain/core';
+import type {
+  AugmentTier,
+  EngineContext,
+  IncomeEdge,
+  LiveClientError,
+  PhaseChange,
+} from '@arena-brain/core';
 // type-only: erased at build time, so the native entry is never statically imported
 import type { OfferScanner } from '@arena-brain/ocr/native';
 import { CompanionServer, lanUrls } from './companionServer.js';
@@ -117,6 +128,26 @@ export class Orchestrator {
 
   private recorder: SessionRecorder | null = null;
 
+  // --- champ select (LCU) — the ONLY source of the duo partner -------------
+  private champSelectTimer: ReturnType<typeof setInterval> | null = null;
+  private duoChampionId: number | null = null;
+  private lastChampSelectSelfId: number | null = null;
+
+  // --- live augment tiers (Blitz top-up) -----------------------------------
+  private tierProvider: AugmentTierProvider | null = null;
+  private augmentTiers: Record<number, AugmentTier> | null = null;
+
+  /** Banner OCR is throttled independently of the offer scan cadence. */
+  private lastBannerScanAt = Number.NEGATIVE_INFINITY;
+
+  /**
+   * Pending end-of-game reset. The Live Client poller has NO hysteresis — a
+   * single timed-out poll mid-game emits waiting and the next success emits
+   * live again — so per-game state may only be dropped after a sustained
+   * absence, never on the raw transition edge.
+   */
+  private gameOverTimer: ReturnType<typeof setTimeout> | null = null;
+
   private companion: CompanionServer | null = null;
   private companionRequestedPort: number | null = null;
   /** Serialises start/stop so a rapid settings toggle cannot double-bind a port. */
@@ -169,6 +200,7 @@ export class Orchestrator {
     }
 
     if (settings.companionEnabled) this.applyCompanionSettings(settings);
+    this.startChampSelectPoller();
 
     this.publish();
     this.logger.info('orchestrator', 'started');
@@ -182,6 +214,11 @@ export class Orchestrator {
       this.logger.warn('settings', 'could not unsubscribe from settings changes', err);
     }
     this.teardownPoller();
+    this.stopChampSelectPoller();
+    if (this.gameOverTimer !== null) {
+      clearTimeout(this.gameOverTimer);
+      this.gameOverTimer = null;
+    }
     this.endRecording();
     this.stopOcrLoop('shutdown');
     this.disposeOcr();
@@ -240,6 +277,114 @@ export class Orchestrator {
     } catch (err) {
       this.statsProvider = null;
       this.logger.warn('stats', 'stats provider unavailable — priors disabled', err);
+    }
+    this.initTierProvider();
+  }
+
+  private initTierProvider(): void {
+    try {
+      this.tierProvider = new AugmentTierProvider({
+        cacheDir: join(this.deps.appPaths.userData, 'stats-cache'),
+        snapshotDir: join(this.deps.appPaths.resourcesRoot, 'data/snapshots'),
+        clock: this.clock,
+      });
+    } catch (err) {
+      this.tierProvider = null;
+      this.logger.warn('tiers', 'augment tier provider unavailable', err);
+      return;
+    }
+    this.refreshAugmentTiers();
+  }
+
+  /** Non-blocking: tiers are a nudge, the app must never wait on them. */
+  private refreshAugmentTiers(): void {
+    const provider = this.tierProvider;
+    const catalogs = this.catalogs;
+    if (provider === null || catalogs === null) return;
+    const bySearchName = new Map(catalogs.augments.map((a) => [a.searchName, a.id]));
+    void provider
+      .getTiers(bySearchName)
+      .then((tiers) => {
+        this.augmentTiers = tiers;
+        this.logger.info('tiers', 'augment tiers resolved', {
+          count: tiers === null ? 0 : Object.keys(tiers).length,
+        });
+        if (this.lastGs) {
+          this.runEngine(this.lastGs);
+          this.publish();
+        }
+      })
+      .catch((err: unknown) => {
+        this.augmentTiers = null;
+        this.logger.warn('tiers', 'augment tier lookup failed', err);
+      });
+  }
+
+  // --- champ select (LCU) ----------------------------------------------------
+
+  /**
+   * Real CHERRY games report one team string for all 18 players, so the duo
+   * partner is ONLY knowable here, during champ select. Also warms the priors
+   * cache ~60-90s before the first shop needs it. Silently idle when the
+   * League client is not running (dev/replay).
+   */
+  private startChampSelectPoller(): void {
+    if (this.champSelectTimer !== null) return;
+    this.champSelectTimer = setInterval(() => {
+      void this.champSelectTick();
+    }, 2_000);
+    this.champSelectTimer.unref?.();
+  }
+
+  private stopChampSelectPoller(): void {
+    if (this.champSelectTimer === null) return;
+    clearInterval(this.champSelectTimer);
+    this.champSelectTimer = null;
+  }
+
+  private async champSelectTick(): Promise<void> {
+    if (this.liveStatus === 'live') return; // in-game: nothing to learn here
+    try {
+      const conn = findLockfile();
+      if (conn === null) return;
+      const session = await getChampSelectSession(conn);
+      if (session === null) return;
+      const picks = extractChampSelectPicks(session);
+      if (!picks.isArenaShaped) {
+        // A non-Arena lobby (5-player draft etc.) must never plant a duo —
+        // and clears any stale one so it cannot leak into the next game.
+        if (this.duoChampionId !== null) {
+          this.logger.info('champselect', 'non-Arena lobby seen — clearing stale duo');
+          this.duoChampionId = null;
+          this.lastChampSelectSelfId = null;
+        }
+        return;
+      }
+      const patch = this.catalogs?.patch;
+
+      if (
+        picks.selfChampionId !== null &&
+        picks.selfChampionId !== this.lastChampSelectSelfId &&
+        patch !== undefined
+      ) {
+        this.lastChampSelectSelfId = picks.selfChampionId;
+        this.logger.info('champselect', 'self pick seen — warming priors', {
+          championId: picks.selfChampionId,
+        });
+        void this.statsProvider?.getPriors(picks.selfChampionId, patch);
+      }
+
+      if (picks.teammateChampionId !== null && picks.teammateChampionId !== this.duoChampionId) {
+        this.duoChampionId = picks.teammateChampionId;
+        this.logger.info('champselect', 'duo partner identified', {
+          championId: picks.teammateChampionId,
+        });
+        if (patch !== undefined) {
+          void this.statsProvider?.getPriors(picks.teammateChampionId, patch);
+        }
+      }
+    } catch (err) {
+      this.warnThrottled('champselect', 'champselect', 'champ select poll failed', err);
     }
   }
 
@@ -324,11 +469,49 @@ export class Orchestrator {
     this.liveStatus = status;
     this.logger.info('poller', `live status ${previous} -> ${status}`);
     if (status === 'live') {
+      // A flapped poll came back: the game never actually ended.
+      if (this.gameOverTimer !== null) {
+        clearTimeout(this.gameOverTimer);
+        this.gameOverTimer = null;
+        this.logger.info('session', 'live restored — pending game-over reset cancelled');
+      }
       this.startOcrLoop('live');
     } else {
       this.endRecording();
       this.stopOcrLoop(`live status ${status}`);
+      if (previous === 'live' && this.gameOverTimer === null) {
+        this.gameOverTimer = setTimeout(() => {
+          this.gameOverTimer = null;
+          this.onGameOver();
+        }, 20_000);
+        this.gameOverTimer.unref?.();
+      }
     }
+    this.publish();
+  }
+
+  /**
+   * Sustained loss of the Live Client API => the game really ended. Drop every
+   * per-game estimate. Without this, game 2 in one app session starts at game
+   * 1's final round (the round tracker has no other way back down) and the duo
+   * of the previous lobby could be mis-excluded from the next one's enemies.
+   */
+  private onGameOver(): void {
+    this.logger.info('session', 'game over — resetting per-game state');
+    try {
+      this.roundTracker?.reset();
+      this.phase?.reset();
+    } catch (err) {
+      this.logger.warn('session', 'session reset failed', err);
+    }
+    this.duoChampionId = null;
+    this.lastChampSelectSelfId = null;
+    this.lastGs = null;
+    this.offer = null;
+    this.rankedOptions = null;
+    this.intel = null;
+    this.goldPlan = null;
+    this.lastBannerScanAt = Number.NEGATIVE_INFINITY;
     this.publish();
   }
 
@@ -505,6 +688,10 @@ export class Orchestrator {
   private engineContext(gs: GameState): EngineContext | null {
     if (!this.catalogs) return null;
     const estimate = (this.roundTracker?.estimate as RoundEstimate | undefined) ?? FALLBACK_ROUND;
+    const champProfile =
+      gs.me?.championId !== undefined
+        ? this.catalogs.champions.find((c) => c.championId === gs.me?.championId)
+        : undefined;
     return {
       intel: this.intel,
       me: gs.me,
@@ -513,12 +700,17 @@ export class Orchestrator {
       catalogs: this.catalogs,
       round: estimate.round,
       gold: gs.activePlayer?.currentGold ?? 0,
+      roster: deriveRoster(gs, this.duoChampionId ?? undefined),
+      ...(champProfile !== undefined ? { champProfile } : {}),
+      ...(this.augmentTiers !== null ? { augmentTiers: this.augmentTiers } : {}),
     };
   }
 
   private runEngine(gs: GameState): void {
     try {
-      this.intel = this.catalogs ? (computeEnemyIntel(gs, this.catalogs) as EnemyIntel) : null;
+      this.intel = this.catalogs
+        ? (computeEnemyIntel(gs, this.catalogs, this.duoChampionId ?? undefined) as EnemyIntel)
+        : null;
     } catch (err) {
       this.intel = null;
       this.warnThrottled('intel', 'engine', 'computeEnemyIntel failed', err);
@@ -716,6 +908,12 @@ export class Orchestrator {
           name: i.name,
           searchName: i.searchName,
         })),
+        // Stat Anvil shards are not in any Riot catalog — see types/shards.ts.
+        shardDict: STAT_SHARDS.map((s) => ({
+          id: s.id,
+          name: s.name,
+          searchName: s.searchName,
+        })),
         preset: DEFAULT_16X9_PRESET,
       });
       if (this.ocrStatus === 'off' || this.ocrStatus === 'degraded') this.ocrStatus = 'idle';
@@ -815,6 +1013,7 @@ export class Orchestrator {
       const bounds = { x: display.x, y: display.y, width: display.width, height: display.height };
       const detected = (await scanner.scanOnce(bounds, mode)) as DetectedOffer | null;
       this.onScanResult(detected);
+      await this.maybeScanBanner(scanner, bounds);
     } catch (err) {
       this.ocrStatus = 'degraded';
       this.warnThrottled('scan', 'ocr', 'scan failed', err);
@@ -823,6 +1022,33 @@ export class Orchestrator {
       this.scanBusy = false;
       if (this.ocrInitFailed || this.ocrKilled) this.stopOcrLoop('ocr unavailable');
       else this.scheduleScan();
+    }
+  }
+
+  /**
+   * Read the HUD "ROUND N" banner — the authoritative round source (income
+   * inference proved unreliable against real recordings; see RoundTracker).
+   * Throttled to its own cadence: one extra OCR call at most every 8s.
+   */
+  private async maybeScanBanner(
+    scanner: OfferScanner,
+    bounds: { x: number; y: number; width: number; height: number },
+  ): Promise<void> {
+    const now = this.clock.now();
+    if (now - this.lastBannerScanAt < 8_000) return;
+    this.lastBannerScanAt = now;
+    try {
+      const round = (await scanner.scanRoundBanner(bounds)) as number | null;
+      if (round === null) return;
+      const before = this.roundTracker?.estimate.round ?? null;
+      this.roundTracker?.observeBanner(round);
+      if (before !== round) {
+        this.logger.info('ocr', 'round banner read', { round, previousEstimate: before });
+        if (this.lastGs) this.runEngine(this.lastGs);
+        this.publish();
+      }
+    } catch (err) {
+      this.warnThrottled('banner', 'ocr', 'round banner scan failed', err);
     }
   }
 

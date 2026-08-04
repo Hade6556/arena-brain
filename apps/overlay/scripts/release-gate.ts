@@ -305,6 +305,34 @@ async function main(): Promise<number> {
   };
 
   try {
+    // 0. snapshot data completeness -------------------------------------------
+    // "someone forgot fetch-static:release" must fail the gate, not ship ~230
+    // champions with no stats fallback (that WAS the state before priors.json).
+    try {
+      const snapshotsDir = join(repoRoot, 'data', 'snapshots');
+      const champions = JSON.parse(
+        readFileSync(join(snapshotsDir, 'champions.json'), 'utf8'),
+      ) as unknown[];
+      const priors = JSON.parse(
+        readFileSync(join(snapshotsDir, 'priors.json'), 'utf8'),
+      ) as Record<string, unknown>;
+      const coverage = champions.length > 0 ? Object.keys(priors).length / champions.length : 0;
+      if (coverage >= 0.95) {
+        record('0/6', 'priors-coverage', 'PASS', `${Math.round(coverage * 100)}% of champions`);
+      } else {
+        record(
+          '0/6',
+          'priors-coverage',
+          'FAIL',
+          `only ${Math.round(coverage * 100)}% — run pnpm fetch-static:release`,
+        );
+        failed = true;
+      }
+    } catch (err) {
+      record('0/6', 'priors-coverage', 'FAIL', `priors.json unreadable: ${String(err)}`);
+      failed = true;
+    }
+
     // 1. native hardening ------------------------------------------------------
     scanBundleForStaticNativeImports();
 

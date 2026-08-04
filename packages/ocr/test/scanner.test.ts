@@ -83,8 +83,11 @@ describe('CallbackCaptureSource', () => {
     expect(region).toBeDefined();
     const crop = await source.captureRegion(region!, bounds);
     const meta = await sharp(crop).metadata();
-    expect(meta.width).toBe(Math.round(0.13 * FRAME_W));
-    expect(meta.height).toBe(Math.round(0.035 * FRAME_H));
+    // Assert against the region itself, not literals: this test covers the crop
+    // math, and must not re-pin the calibration numbers (which are measured from
+    // real screenshots and change whenever the game's card layout moves).
+    expect(meta.width).toBe(Math.round(region!.w * FRAME_W));
+    expect(meta.height).toBe(Math.round(region!.h * FRAME_H));
   });
 });
 

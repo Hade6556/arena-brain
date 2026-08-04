@@ -40,6 +40,17 @@ export class PhaseStateMachine extends EventEmitter {
     return this.#phase;
   }
 
+  /**
+   * New game: back to UNKNOWN and drop the income detector's gold baseline —
+   * it otherwise carries game 1's final gold into game 2 and misreads the
+   * first delta.
+   */
+  reset(): void {
+    this.#phase = 'UNKNOWN';
+    this.#shopEnteredAt = 0;
+    this.#income.reset();
+  }
+
   observe(cur: GameState, prev: GameState | null): void {
     const gold = cur.activePlayer?.currentGold;
     if (gold !== undefined) {

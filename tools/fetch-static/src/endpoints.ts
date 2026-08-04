@@ -38,6 +38,24 @@ export async function fetchOpggAll(): Promise<unknown> {
   return fetchJson(OPGG_ARENA_BASE);
 }
 
+export async function fetchDdragonChampionFull(patch: string): Promise<unknown> {
+  return fetchJson(`https://ddragon.leagueoflegends.com/cdn/${patch}/data/en_US/championFull.json`);
+}
+
+/**
+ * Narrowly-scoped retry (2 attempts, small jitter) for the bulk per-champion
+ * path only: with --champs all a single transient failure used to silently and
+ * permanently drop that champion from the shipped snapshot.
+ */
 export async function fetchOpggChampion(id: number): Promise<unknown> {
-  return fetchJson(`${OPGG_ARENA_BASE}/${id}`);
+  try {
+    return await fetchJson(`${OPGG_ARENA_BASE}/${id}`);
+  } catch (firstError) {
+    await new Promise((r) => setTimeout(r, 500 + Math.floor(Math.random() * 500)));
+    try {
+      return await fetchJson(`${OPGG_ARENA_BASE}/${id}`);
+    } catch {
+      throw firstError;
+    }
+  }
 }

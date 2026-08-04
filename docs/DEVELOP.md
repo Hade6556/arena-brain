@@ -84,6 +84,7 @@ Make it **private** if you'd rather not publish a League tool publicly.
 | Phone page | `apps/overlay/src/renderer/phone/`, `styles/phone.css`, `src/main/companionServer.ts` |
 | App wiring (polling, OCR loop, IPC) | `apps/overlay/src/main/orchestrator.ts` |
 | Patch data refresh | `pnpm fetch-static` (add `--offline` to rebuild from `data/raw`) |
+| **Release data refresh** | `pnpm fetch-static:release` — fetches priors for ALL champions (~5 min, 233 OP.GG calls) and writes `data/snapshots/priors.json` + `augment-tiers.json`. **Required before cutting a release**: without it ~230 champions ship with no stats fallback |
 
 ## The one job that unblocks the headline feature
 

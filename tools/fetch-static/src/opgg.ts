@@ -38,11 +38,15 @@ export function shapeOpggAll(raw: unknown): OpggAllResponse {
   return raw as OpggAllResponse;
 }
 
-/** Top-n champion ids by play count (descending), for per-champion snapshots. */
-export function pickTopChampionIds(all: OpggAllResponse, n: number): number[] {
-  if (n <= 0) return [];
-  return [...all.data]
+/**
+ * Champion ids for per-champion snapshots: top-n by play count, or every
+ * champion for 'all' (still play-sorted, for deterministic output ordering —
+ * a release build MUST use 'all' or ~230 champions ship without priors).
+ */
+export function pickTopChampionIds(all: OpggAllResponse, n: number | 'all'): number[] {
+  if (n !== 'all' && n <= 0) return [];
+  const sorted = [...all.data]
     .sort((a, b) => (b.average_stats?.play ?? 0) - (a.average_stats?.play ?? 0))
-    .slice(0, n)
     .map((c) => c.id);
+  return n === 'all' ? sorted : sorted.slice(0, n);
 }

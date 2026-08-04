@@ -7,6 +7,7 @@ import {
   type PlayerState,
   type TeamThreat,
 } from '@arena-brain/shared';
+import { deriveRoster } from './roster.js';
 import { clamp01, mean } from './util.js';
 
 interface BaselineAxes {
@@ -92,18 +93,23 @@ function finalizeProfile(p: CompProfile): CompProfile {
   };
 }
 
-export function computeEnemyIntel(gs: GameState, catalogs: Catalogs): EnemyIntel {
-  const me = gs.me ?? gs.players.find((p) => p.isSelf);
-  const teamKeys = new Set(gs.players.map((p) => p.team));
-  const flatMode = me === undefined || teamKeys.size <= 1;
-
-  const enemies = gs.players.filter(
-    (p) => !p.isSelf && (flatMode || p.team !== me?.team),
-  );
+export function computeEnemyIntel(
+  gs: GameState,
+  catalogs: Catalogs,
+  duoChampionId?: number,
+): EnemyIntel {
+  /*
+   * Partition via deriveRoster so intel and identity rules can never disagree.
+   * With the duo known (LCU champ select), the partner is excluded from the
+   * enemy pool — previously their AP/AD/heal profile polluted the threat mix
+   * in every one-team-string lobby (which real CHERRY games always are).
+   */
+  const roster = deriveRoster(gs, duoChampionId);
+  const enemies = roster.enemies;
 
   const groups = new Map<string, PlayerState[]>();
   for (const enemy of enemies) {
-    const key = flatMode ? 'unknown' : enemy.team;
+    const key = roster.groupingKnown ? enemy.team : 'unknown';
     const existing = groups.get(key);
     if (existing) existing.push(enemy);
     else groups.set(key, [enemy]);

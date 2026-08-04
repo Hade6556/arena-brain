@@ -15,8 +15,8 @@ function singleDelta(delta: number): IncomeEdge | null {
 describe('GoldIncomeDetector', () => {
   it('exposes the documented default windows', () => {
     expect(DEFAULT_INCOME_WINDOWS).toEqual({
-      r1: [450, 700],
-      payout: [2400, 3000],
+      r1: [350, 700],
+      payout: [1800, 3400],
       maxSpanMs: 2500,
     });
   });
@@ -29,16 +29,17 @@ describe('GoldIncomeDetector', () => {
     expect(d.observe(2500, 500)).toBeNull();
   });
 
-  describe('single-tick window boundaries', () => {
+  describe('single-tick window boundaries (recalibrated against real recordings)', () => {
     const cases: Array<[number, 500 | 2500 | null]> = [
-      [449, null],
-      [450, 500],
+      [349, null],
+      [350, 500], // real R1 grant observed as +400
       [700, 500],
       [701, null],
-      [2399, null],
-      [2400, 2500],
-      [3000, 2500],
-      [3001, null],
+      [1799, null],
+      [1800, 2500], // real payouts: 2080/2250/2600 sums, 2000 single
+      [2000, 2500],
+      [3400, 2500],
+      [3401, null],
     ];
     for (const [delta, expected] of cases) {
       it(`delta ${delta} => ${expected ?? 'no edge'}`, () => {
@@ -69,6 +70,40 @@ describe('GoldIncomeDetector', () => {
     expect(d.observe(0, 0)).toBeNull();
     expect(d.observe(1200, 400)).toBeNull();
     expect(d.observe(2500, 900)).toEqual({ amount: 2500, windowSum: 2500, ticks: 2 });
+  });
+
+  it('stitches the REAL +1040+1040 payout pair (t=392/393 in the recording)', () => {
+    const d = new GoldIncomeDetector();
+    expect(d.observe(1013, 0)).toBeNull();
+    expect(d.observe(2053, 392_000 - 391_000)).toBeNull(); // +1040 buffered
+    expect(d.observe(3093, 393_000 - 391_000)).toEqual({
+      amount: 2500,
+      windowSum: 2080,
+      ticks: 2,
+    });
+  });
+
+  it('stitches the REAL +780+1040 pair without waiting for the third burst', () => {
+    const d = new GoldIncomeDetector();
+    expect(d.observe(1105, 0)).toBeNull();
+    expect(d.observe(1885, 500)).toBeNull(); // +780 buffered
+    expect(d.observe(2925, 1500)).toEqual({ amount: 2500, windowSum: 1820, ticks: 2 });
+    // The trailing +780 must not fire anything on its own.
+    expect(d.observe(3705, 2500)).toBeNull();
+  });
+
+  it('classifies the REAL +2000 single-tick payout', () => {
+    expect(singleDelta(2000)).toEqual({ amount: 2500, windowSum: 2000, ticks: 1 });
+  });
+
+  it('stitches a genuine three-way split within the span', () => {
+    const d = new GoldIncomeDetector();
+    // +750 bursts sit outside both windows singly and pairwise (1500 < 1800),
+    // so only the full triple can classify.
+    expect(d.observe(1000, 0)).toBeNull();
+    expect(d.observe(1750, 400)).toBeNull();
+    expect(d.observe(2500, 900)).toBeNull();
+    expect(d.observe(3250, 1400)).toEqual({ amount: 2500, windowSum: 2250, ticks: 3 });
   });
 
   it('does not stitch the same split once it exceeds maxSpanMs', () => {
@@ -150,12 +185,27 @@ describe('GoldIncomeDetector', () => {
     expect(strict.observe(500, 100)).toEqual({ amount: 500, windowSum: 500, ticks: 1 });
   });
 
-  it('a three-tick trickle is never stitched (one-slot buffer only)', () => {
+  it('a +200 trickle pairs into the widened r1 window at the second tick', () => {
+    // Changed twice over: the r1 floor dropped to 350 (the real R1 grant was
+    // +400), so 200+200 = 400 already classifies as the 500 grant.
     const d = new GoldIncomeDetector();
     expect(d.observe(0, 0)).toBeNull();
     expect(d.observe(200, 200)).toBeNull();
-    expect(d.observe(400, 400)).toBeNull();
-    // 200+200 = 400 (below r1), so the third 200 only pairs with the second.
-    expect(d.observe(600, 600)).toBeNull();
+    expect(d.observe(400, 400)).toEqual({ amount: 500, windowSum: 400, ticks: 2 });
+  });
+
+  it('the buffer is bounded: a fourth trickle tick cannot reach back past two', () => {
+    const d = new GoldIncomeDetector();
+    expect(d.observe(0, 0)).toBeNull();
+    // Four +150s: any 3-window sums to 450 (r1 floor is 350... 450 qualifies!)
+    // so use +100s: 3-window = 300 < 350, and the drop of the oldest keeps the
+    // sum from ever growing beyond 3 ticks.
+    d.reset();
+    expect(d.observe(0, 0)).toBeNull();
+    expect(d.observe(100, 200)).toBeNull();
+    expect(d.observe(200, 400)).toBeNull();
+    expect(d.observe(300, 600)).toBeNull();
+    expect(d.observe(400, 800)).toBeNull();
+    expect(d.observe(500, 1000)).toBeNull();
   });
 });

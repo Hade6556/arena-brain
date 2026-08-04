@@ -15,11 +15,21 @@ files:
   - package.json
 asar: true
 asarUnpack:
-  - '**/node_modules/sharp/**'
-  - '**/node_modules/@img/**'
-  - '**/node_modules/node-screenshots*/**'
-  - '**/node_modules/tesseract.js/**'
-  - '**/node_modules/tesseract.js-core/**'
+  # Unpack the WHOLE dependency tree, not a hand-picked list of packages.
+  #
+  # tesseract.js@7 spawns its worker as a real node child process out of
+  # app.asar.unpacked. Bare requires from that process resolve against the real
+  # filesystem and CANNOT see inside the asar. v0.2.1 unpacked only tesseract.js
+  # and tesseract.js-core, so the worker died at scan-loop start — first on
+  # "Cannot find module 'regenerator-runtime/runtime'", then, once that was
+  # added, immediately on 'is-url'. Its full external set is bmp-js, idb-keyval,
+  # is-url, node-fetch (+whatwg-url, tr46, webidl-conversions), regenerator-runtime,
+  # wasm-feature-detect and zlibjs, and any of them can change on a patch bump.
+  #
+  # release-staging/ contains only the three runtime deps and their transitives,
+  # so unpacking all of node_modules costs little and removes the whole class of
+  # bug. Enumerating packages here is how OCR silently shipped broken.
+  - '**/node_modules/**'
 extraResources:
   - from: ../../data/snapshots
     to: data/snapshots

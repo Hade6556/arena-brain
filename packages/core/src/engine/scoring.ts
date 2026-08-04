@@ -1,10 +1,12 @@
 import {
   RankedOptionSchema,
+  findShard,
   type DetectedOffer,
   type OfferSlot,
   type RankedOption,
 } from '@arena-brain/shared';
 import { CONTEXT_RULES, type ContextRule, type EngineContext } from './rules.js';
+import { duoFit01 } from './synergy.js';
 import { clamp01, mean, round1 } from './util.js';
 import weights from './weights.json';
 
@@ -34,6 +36,22 @@ interface Candidate {
 
 function lookupCandidate(offer: DetectedOffer, slot: OfferSlot, ctx: EngineContext): Candidate {
   const id = slot.matchedId!;
+  /*
+   * Stat shards have no OP.GG priors — there is no per-shard placement data to
+   * fetch — so they carry no `prior` and score purely on context. That is the
+   * right behaviour here: which shard is best is almost entirely a function of
+   * lobby composition (resistances) and your own build, which CONTEXT_RULES
+   * already encodes via the mr/armor/ad/ap/attackspeed tag boosts.
+   */
+  if (offer.kind === 'stat-anvil') {
+    const shard = findShard(id);
+    return {
+      name: slot.matchedName ?? shard?.name ?? slot.rawText,
+      tags: shard?.tags ?? [],
+      prior: undefined,
+      group: [],
+    };
+  }
   if (offer.kind === 'augment') {
     const info = ctx.catalogs.augments.find((a) => a.id === id);
     const group = ctx.priors?.augments ?? [];
@@ -91,9 +109,43 @@ function ruleFired(firing: ContextRule[], id: string): boolean {
   return firing.some((r) => r.id === id);
 }
 
+/**
+ * Reason with explicit priority — the overlay renders ONLY reasons[0], so
+ * push-order must not decide what the player sees. Sorted by priority tier
+ * (counter > aggregate > own-build/duo > tempo > caveat), ties broken by the
+ * candidate's actual rule-hit magnitude.
+ */
+interface ReasonCandidate {
+  text: string;
+  priority: number;
+  magnitude: number;
+}
+
+function flattenReasons(collected: ReasonCandidate[]): string[] {
+  return [...collected]
+    .sort((a, b) => b.priority - a.priority || b.magnitude - a.magnitude)
+    .map((r) => r.text);
+}
+
+/** Live tier letters are the least trustworthy input — a nudge, never a verdict. */
+const TIER_NUDGE: Record<'S' | 'A' | 'B' | 'C', number> = {
+  S: 0.05,
+  A: 0.02,
+  B: 0,
+  C: -0.05,
+};
+
+/** Penalties can trim at most half the boost range — bad picks sink, never crater. */
+const MAX_PENALTY = 20;
+
 export function scoreOffer(offer: DetectedOffer, ctx: EngineContext): RankedOption[] {
   const firing = CONTEXT_RULES.filter((r) => r.when(ctx));
   const options: RankedOption[] = [];
+
+  // Duo synergy is a per-offer constant (it does not differentiate slots), so
+  // compute it once. 0.5 exactly when no duo/priors — the legacy behaviour.
+  const synergy01 = duoFit01(ctx.roster?.teammates ?? [], ctx.priors);
+  const duoName = ctx.roster?.teammates[0]?.championName;
 
   for (const slot of offer.slots) {
     if (slot.matchedId === undefined) {
@@ -112,36 +164,78 @@ export function scoreOffer(offer: DetectedOffer, ctx: EngineContext): RankedOpti
 
     const candidate = lookupCandidate(offer, slot, ctx);
     const tagSet = new Set(candidate.tags.map((t) => t.toLowerCase()));
-    const reasons: string[] = [];
+    const collected: ReasonCandidate[] = [];
     const badges: string[] = [];
 
     let prior01 = 0.5;
     if (candidate.prior) {
       prior01 = priorComponent(candidate.prior, candidate.group);
-    } else {
-      reasons.push('No stats for this option');
+    } else if (offer.kind !== 'stat-anvil') {
+      /*
+       * Worth saying when an option is missing stats its neighbours have. On a
+       * Stat Anvil NO shard has priors by design, so flagging all three adds
+       * noise to the one panel that must be read fastest. Priority 0: this
+       * caveat must never displace a real reason from the rendered slot.
+       */
+      collected.push({ text: 'No stats for this option', priority: 0, magnitude: 0 });
       badges.push('No data');
     }
 
-    let boostSum = 0;
-    for (const rule of firing) {
-      let ruleHit = 0;
-      for (const [tag, boost] of Object.entries(rule.tagBoosts)) {
-        if (tagSet.has(tag.toLowerCase())) ruleHit += boost;
-      }
-      if (ruleHit > 0) {
-        boostSum += ruleHit;
-        reasons.push(rule.reason(ctx));
+    // Live tier top-up nudges the prior only for augment-shaped offers.
+    if (offer.kind === 'augment' && ctx.augmentTiers !== undefined) {
+      const tier = ctx.augmentTiers[slot.matchedId];
+      if (tier !== undefined) {
+        prior01 = clamp01(prior01 + TIER_NUDGE[tier]);
+        if (tier === 'S') {
+          collected.push({ text: 'Community top-tier this patch', priority: 2, magnitude: 2 });
+        }
       }
     }
-    const context01 = clamp01(0.5 + boostSum / 40);
+
+    let boostSum = 0;
+    let penaltySum = 0;
+    for (const rule of firing) {
+      let boostHit = 0;
+      let penaltyHit = 0;
+      for (const [tag, boost] of Object.entries(rule.tagBoosts ?? {})) {
+        if (boost !== undefined && tagSet.has(tag.toLowerCase())) boostHit += boost;
+      }
+      for (const [tag, penalty] of Object.entries(rule.tagPenalties ?? {})) {
+        if (penalty !== undefined && tagSet.has(tag.toLowerCase())) penaltyHit += penalty;
+      }
+      if (boostHit > 0 || penaltyHit > 0) {
+        boostSum += boostHit;
+        penaltySum += penaltyHit;
+        collected.push({
+          text: rule.reason(ctx),
+          priority: rule.priority,
+          magnitude: Math.max(boostHit, penaltyHit),
+        });
+      }
+    }
+    /*
+     * Boosts clamp FIRST, penalties subtract AFTER: boostSum routinely
+     * saturates under the aggregate rules alone (ap-threat + heavy-cc = 53),
+     * and a net-then-clamp formula lets a saturated pick absorb its penalty
+     * invisibly (53-6=47 still clamps to the same 1.0). Subtracting after the
+     * boost clamp guarantees a penalty ALWAYS lowers the score. Neutral
+     * (nothing fired) stays exactly 0.5 => overall score exactly 50.
+     */
+    const context01 = clamp01(
+      clamp01(0.5 + boostSum / 40) - Math.min(penaltySum, MAX_PENALTY) / 40,
+    );
 
     if (tagSet.has('antiheal') && ruleFired(firing, 'heavy-healing')) badges.push('Anti-heal');
     if (tagSet.has('mr') && ruleFired(firing, 'ap-threat')) badges.push('Counters AP');
     if (tagSet.has('armor') && ruleFired(firing, 'ad-threat')) badges.push('Counters AD');
 
-    // Synergy v1: teammates are not carried on EngineContext, hardcode the neutral baseline.
-    const synergy01 = 0.5;
+    if (synergy01 >= 0.55 && duoName !== undefined) {
+      collected.push({
+        text: `Strong duo track record with ${duoName}`,
+        priority: 2,
+        magnitude: 1,
+      });
+    }
 
     const score = round1(
       100 * (weights.prior * prior01 + weights.context * context01 + weights.synergy * synergy01),
@@ -159,7 +253,7 @@ export function scoreOffer(offer: DetectedOffer, ctx: EngineContext): RankedOpti
               pickRatePct: round1(candidate.prior.pickRate * 100),
             }
           : {}),
-        reasons,
+        reasons: flattenReasons(collected),
         badges,
       }),
     );

@@ -21,11 +21,10 @@ files:
   - package.json
 asar: true
 asarUnpack:
-  - '**/node_modules/sharp/**'
-  - '**/node_modules/@img/**'
-  - '**/node_modules/node-screenshots*/**'
-  - '**/node_modules/tesseract.js/**'
-  - '**/node_modules/tesseract.js-core/**'
+  # See electron-builder.yml — tesseract.js@7's worker is a real node child
+  # process and resolves its entire dependency tree from disk, never from inside
+  # the asar. Unpack everything rather than enumerating packages.
+  - '**/node_modules/**'
 extraResources:
   - from: ../../data/snapshots
     to: data/snapshots

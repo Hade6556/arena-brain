@@ -231,7 +231,11 @@ export function generate(): { meta: ReplayMeta; records: ReplayRecord[] } {
         riotIdGameName: i === 0 ? 'You' : champ.ddragonId,
         riotIdTagLine: i === 0 ? 'DEV' : 'SYN',
         summonerName: i === 0 ? 'You' : champ.ddragonId,
-        team: `T${Math.floor(i / TEAM_SIZE) + 1}`,
+        // Real CHERRY payloads report ONE team string for all 18 players
+        // (verified against recordings/20260804-055957: every player "ORDER").
+        // The fixture must mirror reality or dev/replay behaviour diverges
+        // from the field — the old `T1..T6` keys hid exactly that divergence.
+        team: 'ORDER',
         level,
         isBot: false,
         isDead: activeDeath !== undefined,

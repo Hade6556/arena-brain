@@ -2,7 +2,8 @@
 
 export interface FetchStaticArgs {
   offline: boolean;
-  champs: number;
+  /** 'all' fetches priors for every champion — required for a release build. */
+  champs: number | 'all';
   out: string;
 }
 
@@ -13,14 +14,23 @@ export function parseCliArgs(argv: string[]): FetchStaticArgs {
   for (let i = 0; i < argv.length; i++) {
     const flag = argv[i];
     switch (flag) {
+      case '--':
+        // pnpm's pass-through separator can arrive literally when scripts nest.
+        break;
       case '--offline':
         args.offline = true;
         break;
       case '--champs': {
         const value = argv[++i];
+        if (value === 'all') {
+          args.champs = 'all';
+          break;
+        }
         const n = Number(value);
         if (value === undefined || !Number.isInteger(n) || n < 0) {
-          throw new Error(`--champs expects a non-negative integer, got ${JSON.stringify(value)}`);
+          throw new Error(
+            `--champs expects a non-negative integer or 'all', got ${JSON.stringify(value)}`,
+          );
         }
         args.champs = n;
         break;

@@ -1,0 +1,136 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <link rel="stylesheet" href="../../src/renderer/styles/overlay.css" />
+    <style>
+      /* The overlay is transparent over the game; this preview needs a backdrop
+         so contrast and glow read the way they will in-game. */
+      body {
+        background: #1d2733;
+        padding: 18px;
+      }
+      .stack { display: flex; gap: 28px; align-items: flex-start; }
+      .label {
+        font: 700 11px/1.4 var(--font);
+        color: #7d8798;
+        letter-spacing: 0.8px;
+        text-transform: uppercase;
+        margin-bottom: 8px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stack">
+      <div>
+        <div class="label">Augment offer — best is LEFT</div>
+        <div class="overlay-root phase-shop" style="height:auto;padding:0;">
+          <section class="panel offer">
+            <div class="pick tier-s">
+              <div class="pick-where">
+                <div class="pick-position">LEFT</div>
+                <span class="slot-dots"
+                  ><span class="slot-dot slot-dot-on"></span><span class="slot-dot"></span
+                  ><span class="slot-dot"></span
+                ></span>
+              </div>
+              <div class="pick-main">
+                <div class="pick-name">Spirit Link</div>
+                <div class="pick-why">Top pick on Miss Fortune this patch</div>
+              </div>
+              <div class="pick-tier">S</div>
+            </div>
+            <ul class="alts">
+              <li class="alt tier-a">
+                <span class="alt-tier">A</span><span class="alt-position">MIDDLE</span
+                ><span class="alt-name">Feel the Burn</span
+                ><span class="alt-why">Solid with your crit build</span>
+              </li>
+              <li class="alt tier-b">
+                <span class="alt-tier">B</span><span class="alt-position">RIGHT</span
+                ><span class="alt-name">Cannonball</span
+                ><span class="alt-why">Low synergy with ranged carry</span>
+              </li>
+            </ul>
+            <div class="offer-foot">
+              Augment Offer<span class="offer-rarity rarity-gold">gold</span>
+            </div>
+          </section>
+        </div>
+      </div>
+
+      <div>
+        <div class="label">Stat anvil — best is RIGHT</div>
+        <div class="overlay-root phase-shop" style="height:auto;padding:0;">
+          <section class="panel offer">
+            <div class="pick tier-a">
+              <div class="pick-where">
+                <div class="pick-position">RIGHT</div>
+                <span class="slot-dots"
+                  ><span class="slot-dot"></span><span class="slot-dot"></span
+                  ><span class="slot-dot slot-dot-on"></span
+                ></span>
+              </div>
+              <div class="pick-main">
+                <div class="pick-name">Magic Resist Shard</div>
+                <div class="pick-why">Enemy lobby leans AP (63%)</div>
+              </div>
+              <div class="pick-tier">A</div>
+            </div>
+            <ul class="alts">
+              <li class="alt tier-b">
+                <span class="alt-tier">B</span><span class="alt-position">LEFT</span
+                ><span class="alt-name">Two Random Shards</span
+                ><span class="alt-why">Coin flip — no targeting</span>
+              </li>
+              <li class="alt tier-c">
+                <span class="alt-tier">C</span><span class="alt-position">MIDDLE</span
+                ><span class="alt-name">Armor Shard</span
+                ><span class="alt-why">Little AD to defend against</span>
+              </li>
+            </ul>
+            <div class="offer-foot">Stat Anvil</div>
+          </section>
+        </div>
+      </div>
+      <div>
+        <div class="label">Worst case — MIDDLE + long names</div>
+        <div class="overlay-root phase-shop" style="height:auto;padding:0;">
+          <section class="panel offer">
+            <div class="pick tier-s">
+              <div class="pick-where">
+                <div class="pick-position">MIDDLE</div>
+                <span class="slot-dots"
+                  ><span class="slot-dot"></span><span class="slot-dot slot-dot-on"></span
+                  ><span class="slot-dot"></span
+                ></span>
+              </div>
+              <div class="pick-main">
+                <div class="pick-name">Blood Brother's Vengeance</div>
+                <div class="pick-why">
+                  Scales with your two remaining legendary slots this round
+                </div>
+              </div>
+              <div class="pick-tier">S</div>
+            </div>
+            <ul class="alts">
+              <li class="alt tier-b">
+                <span class="alt-tier">B</span><span class="alt-position">LEFT</span
+                ><span class="alt-name">Unstoppable Force</span
+                ><span class="alt-why">Weak without hard engage on this champion pool</span>
+              </li>
+              <li class="alt tier-c">
+                <span class="alt-tier">C</span><span class="alt-position">RIGHT</span
+                ><span class="alt-name">Restless Restoration</span
+                ><span class="alt-why">Enemy carries anti-heal already</span>
+              </li>
+            </ul>
+            <div class="offer-foot">
+              Prismatic Anvil<span class="offer-rarity rarity-prismatic">prismatic</span>
+            </div>
+          </section>
+        </div>
+      </div>
+    </div>
+  </body>
+</html>

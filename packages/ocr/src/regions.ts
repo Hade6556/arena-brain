@@ -1,23 +1,44 @@
 import { readFileSync } from 'node:fs';
 import type { RegionFrac, RegionPreset } from '@arena-brain/shared';
 
-// PLACEHOLDER fractions pending real-screenshot calibration
-// (calibration:save IPC overwrites these via loadRegionPreset presets).
+// CALIBRATED against real 1920x1080 borderless captures (data/regions/16x9.json
+// carries the same numbers and the full derivation):
+//   augment    -> recordings/20260804-085141/shot-29436.png
+//                 "Fallen Aegis" / "Light 'em Up!" / "Goredrink"
+//   stat anvil -> recordings/20260804-055957/shot-1319896.png
+//                 "Two Random Shards" / "Armor Shard" / "Magic Resist Shard"
+//
+// Rects are TOP-LEFT anchored (capture/nodeScreenshotsSource.ts). Card name text
+// occupies y=423..442px, so the box spans 418..448px and stops short of the tag
+// pills ("Utility", "Stat Anvil", ...) that begin at ~450px. The previous y=0.4
+// started at the text mid-line and swallowed those pills, so OCR returned
+// "Utility Resilience" rather than the augment name.
+//
+// Augment and anvil offers share ONE three-card layout at identical coordinates.
+// The previous anvilName y=0.52 sampled blank card interior and could never match.
+// Name centers: x = 604 / 959 / 1313 px (pitch 354.5px).
 export const DEFAULT_16X9_PRESET: RegionPreset = {
   name: '16x9',
   aspect: '16:9',
   regions: {
     augmentName: [
-      { x: 0.245, y: 0.4, w: 0.13, h: 0.035 },
-      { x: 0.435, y: 0.4, w: 0.13, h: 0.035 },
-      { x: 0.625, y: 0.4, w: 0.13, h: 0.035 },
+      { x: 0.2443, y: 0.387, w: 0.1406, h: 0.028 },
+      { x: 0.4292, y: 0.387, w: 0.1406, h: 0.028 },
+      { x: 0.6136, y: 0.387, w: 0.1406, h: 0.028 },
     ],
     anvilName: [
-      { x: 0.245, y: 0.52, w: 0.13, h: 0.035 },
-      { x: 0.435, y: 0.52, w: 0.13, h: 0.035 },
-      { x: 0.625, y: 0.52, w: 0.13, h: 0.035 },
+      { x: 0.2443, y: 0.387, w: 0.1406, h: 0.028 },
+      { x: 0.4292, y: 0.387, w: 0.1406, h: 0.028 },
+      { x: 0.6136, y: 0.387, w: 0.1406, h: 0.028 },
     ],
     shopProbe: [{ x: 0.46, y: 0.88, w: 0.08, h: 0.03 }],
+    // The HUD's fixed top-center "ROUND N" banner — the authoritative round
+    // source. Calibrated against 5 real captures across two sessions: this
+    // rect (with the scanner's +0.002-height retry) reads R1/R8/R11/R12.
+    // The narrow x span excludes the round-track icons flanking the text.
+    // Read via preprocessBanner (upscale, NO threshold) — binarization
+    // mangles the small gold digits.
+    roundBanner: [{ x: 0.435, y: 0.0, w: 0.13, h: 0.03 }],
   },
 };
 

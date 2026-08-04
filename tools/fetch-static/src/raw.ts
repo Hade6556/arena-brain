@@ -8,6 +8,7 @@ export const RAW_FILES = {
   patch: 'PATCH',
   ddragonItems: 'ddragon-item.json',
   ddragonChampions: 'ddragon-champion.json',
+  ddragonChampionFull: 'ddragon-championFull.json',
   cdragonArena: 'cdragon-arena.json',
   opggAll: 'opgg-arena-all.json',
 } as const;
@@ -20,6 +21,8 @@ export interface StaticBundle {
   patch: string;
   ddragonItems: unknown;
   ddragonChampions: unknown;
+  /** null when the raw fixture predates the championFull addition. */
+  ddragonChampionFull: unknown | null;
   cdragonArena: unknown;
   opggAll: unknown;
 }
@@ -33,14 +36,17 @@ export async function loadRawPatch(rawDir: string): Promise<string> {
 }
 
 export async function loadRawBundle(rawDir: string): Promise<StaticBundle> {
-  const [patch, ddragonItems, ddragonChampions, cdragonArena, opggAll] = await Promise.all([
-    loadRawPatch(rawDir),
-    readJson(path.join(rawDir, RAW_FILES.ddragonItems)),
-    readJson(path.join(rawDir, RAW_FILES.ddragonChampions)),
-    readJson(path.join(rawDir, RAW_FILES.cdragonArena)),
-    readJson(path.join(rawDir, RAW_FILES.opggAll)),
-  ]);
-  return { patch, ddragonItems, ddragonChampions, cdragonArena, opggAll };
+  const [patch, ddragonItems, ddragonChampions, cdragonArena, opggAll, ddragonChampionFull] =
+    await Promise.all([
+      loadRawPatch(rawDir),
+      readJson(path.join(rawDir, RAW_FILES.ddragonItems)),
+      readJson(path.join(rawDir, RAW_FILES.ddragonChampions)),
+      readJson(path.join(rawDir, RAW_FILES.cdragonArena)),
+      readJson(path.join(rawDir, RAW_FILES.opggAll)),
+      // Tolerant: raw dirs from before the championFull addition stay loadable.
+      readJson(path.join(rawDir, RAW_FILES.ddragonChampionFull)).catch(() => null),
+    ]);
+  return { patch, ddragonItems, ddragonChampions, ddragonChampionFull, cdragonArena, opggAll };
 }
 
 /** Try to load a per-champion raw snapshot fixture; null when absent. */
@@ -63,6 +69,9 @@ export async function refreshRawBundle(rawDir: string, bundle: StaticBundle): Pr
   await writeRaw(RAW_FILES.patch, `${bundle.patch}\n`);
   await writeRaw(RAW_FILES.ddragonItems, JSON.stringify(bundle.ddragonItems));
   await writeRaw(RAW_FILES.ddragonChampions, JSON.stringify(bundle.ddragonChampions));
+  if (bundle.ddragonChampionFull !== null) {
+    await writeRaw(RAW_FILES.ddragonChampionFull, JSON.stringify(bundle.ddragonChampionFull));
+  }
   await writeRaw(RAW_FILES.cdragonArena, JSON.stringify(bundle.cdragonArena));
   await writeRaw(RAW_FILES.opggAll, JSON.stringify(bundle.opggAll));
   return bytes;

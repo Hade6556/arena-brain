@@ -2,16 +2,13 @@ import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { parse } from 'yaml';
 import { beforeAll, describe, expect, it } from 'vitest';
+// Canonical vocabulary — this test used to carry its own drifting copy.
+import { ITEM_TAG_VOCABULARY_SET, TAG_VOCABULARY_SET } from '@arena-brain/shared';
 
 const root = (rel: string): string => fileURLToPath(new URL(`../../../${rel}`, import.meta.url));
 
-const VOCABULARY = new Set([
-  'ap', 'ad', 'crit', 'onhit', 'attackspeed', 'tank', 'armor', 'mr', 'health', 'sustain',
-  'heal', 'antiheal', 'shield', 'spellshield', 'cc', 'tenacity', 'cleanse', 'movement',
-  'dash', 'execute', 'percentdmg', 'armorpen', 'magicpen', 'dot', 'burn', 'gold',
-  'statanvil', 'earlygame', 'scaling', 'energized', 'summoner',
-]);
-const ITEM_VOCABULARY = new Set([...VOCABULARY, 'consumable']);
+const VOCABULARY = TAG_VOCABULARY_SET;
+const ITEM_VOCABULARY = ITEM_TAG_VOCABULARY_SET;
 
 interface CdragonArena {
   augments: Array<{ apiName: string }>;

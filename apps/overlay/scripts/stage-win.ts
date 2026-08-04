@@ -96,6 +96,12 @@ function npmInstallWinDeps(): void {
   const result = spawnSync('npm', args, {
     cwd: staging,
     stdio: 'inherit',
+    // On Windows `npm` is npm.cmd, and Node refuses to spawn .cmd/.bat without a
+    // shell (tightened in 18.20/20+ for CVE-2024-27980). Without this the call
+    // never runs at all and returns status null — which is how building on
+    // Windows failed while the macOS cross-build, where npm is a shell script,
+    // worked fine. Args here are fixed literal flags, so shell quoting is moot.
+    shell: process.platform === 'win32',
     env: {
       ...process.env,
       // Belt and braces: some npm versions read these instead of the flags.
@@ -103,6 +109,9 @@ function npmInstallWinDeps(): void {
       npm_config_cpu: 'x64',
     },
   });
+  if (result.error !== undefined) {
+    fail(`npm install could not be spawned: ${result.error.message}`);
+  }
   if (result.status !== 0) {
     fail(`npm install exited with status ${String(result.status)}`);
   }

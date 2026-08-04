@@ -2,6 +2,8 @@ export * from './types/catalogs.js';
 export * from './types/liveclient.js';
 export * from './types/gameState.js';
 export * from './types/offers.js';
+export * from './types/shards.js';
+export * from './types/tags.js';
 export * from './types/statPriors.js';
 export * from './types/viewModel.js';
 export * from './types/settings.js';

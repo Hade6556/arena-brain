@@ -9,8 +9,8 @@
     "test": "vitest run",
     "dev": "electron-vite dev",
     "build": "electron-vite build",
-    "package:win": "electron-vite build && tsx scripts/stage-win.ts && npm_config_user_agent=npm npm_execpath= electron-builder --win --config electron-builder.yml",
-    "package:mac-dir": "electron-vite build && tsx scripts/stage-mac.ts && npm_config_user_agent=npm npm_execpath= electron-builder --mac --dir --config electron-builder-mac.yml",
+    "package:win": "electron-vite build && tsx scripts/stage-win.ts && tsx scripts/run-builder.ts --win --config electron-builder.yml",
+    "package:mac-dir": "electron-vite build && tsx scripts/stage-mac.ts && tsx scripts/run-builder.ts --mac --dir --config electron-builder-mac.yml",
     "release-gate": "tsx scripts/release-gate.ts"
   },
   "dependencies": {

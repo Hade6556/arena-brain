@@ -19,6 +19,10 @@ describe('parseCliArgs', () => {
     expect(() => parseCliArgs(['--champs'])).toThrow();
     expect(() => parseCliArgs(['--champs', '-1'])).toThrow();
     expect(() => parseCliArgs(['--champs', 'many'])).toThrow();
+  });
+
+  it("accepts --champs all (the release sentinel)", () => {
+    expect(parseCliArgs(['--champs', 'all']).champs).toBe('all');
     expect(() => parseCliArgs(['--out'])).toThrow();
     expect(() => parseCliArgs(['--wat'])).toThrow();
   });

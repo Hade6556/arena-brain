@@ -24,18 +24,18 @@ describe('genSynthetic generate()', () => {
     expect(JSON.stringify(again.records[450])).toBe(JSON.stringify(records[450]));
   });
 
-  it('has 18 players on 6 teams in every body, activePlayer You#DEV, gameMode CHERRY', () => {
+  it('has 18 players all reporting ONE team string (real CHERRY shape), gameMode CHERRY', () => {
     for (const body of bodies) {
       expect(body.allPlayers).toHaveLength(18);
       expect(body.gameData.gameMode).toBe('CHERRY');
     }
     const first = bodies[0]!;
-    const teams = new Map<string, number>();
-    for (const p of first.allPlayers) teams.set(p.team ?? '', (teams.get(p.team ?? '') ?? 0) + 1);
-    expect([...teams.keys()].sort()).toEqual(['T1', 'T2', 'T3', 'T4', 'T5', 'T6']);
-    for (const count of teams.values()) expect(count).toBe(3);
+    // Verified against a real recording: the Live Client API reports "ORDER"
+    // for every player in Arena — subteam grouping is NOT exposed. The fixture
+    // mirrors reality so dev/replay exercises the same code paths as the field.
+    const teams = new Set(first.allPlayers.map((p) => p.team));
+    expect([...teams]).toEqual(['ORDER']);
     expect(first.allPlayers[0]!.riotId).toBe('You#DEV');
-    expect(first.allPlayers[0]!.team).toBe('T1');
     expect(first.activePlayer?.riotId).toBe('You#DEV');
     const names = new Set(first.allPlayers.map((p) => p.championName));
     expect(names.size).toBe(18);

@@ -72,20 +72,113 @@ describe('buildCatalogs on real raw data', () => {
     }
   });
 
-  it('applies YAML tag overlays by augment apiName and item id/name', () => {
+  it('applies YAML tag overlays by augment apiName and item id/name (flat legacy shape)', () => {
     const tagged = buildReal({
       augmentTagsYaml: 'WarmupRoutine:\n  - damage\n  - rampup\n',
       itemTagsYaml: '223006: [mobility]\n"Penetrating Bullets": [onhit-extra]\n',
     });
     const warmup = tagged.augments.find((a) => a.apiName === 'WarmupRoutine');
     expect(warmup?.tags).toEqual(['damage', 'rampup']);
-    const untagged = tagged.augments.find((a) => a.apiName !== 'WarmupRoutine');
-    expect(untagged?.tags).toEqual([]);
+    expect(warmup?.tagSource).toBe('curated');
+    // Non-curated augments may now carry DERIVED tags — but never curated ones.
+    const other = tagged.augments.find((a) => a.apiName !== 'WarmupRoutine' && a.tags.length > 0);
+    expect(other?.tagSource).toBe('derived');
 
     const boots = tagged.items.find((i) => i.id === 223006);
     expect(boots?.tags).toContain('mobility');
     const bullets = tagged.items.find((i) => i.name === 'Penetrating Bullets');
     expect(bullets?.tags).toContain('onhit-extra');
+  });
+
+  /**
+   * THE regression test for the v0.2.1 tag-pipeline outage: the real files are
+   * nested under `augments:`/`items:` and the old parser only accepted flat
+   * maps, so the shipped snapshot had 225 augments with zero tags. This runs
+   * the actual repo files end-to-end through buildCatalogs.
+   */
+  it('applies the REAL nested data/tags YAML files (v0.2.1 regression)', () => {
+    const tagsDir = fileURLToPath(new URL('../../../../data/tags/', import.meta.url));
+    const tagged = buildReal({
+      augmentTagsYaml: readFileSync(join(tagsDir, 'augments.yaml'), 'utf8'),
+      itemTagsYaml: readFileSync(join(tagsDir, 'items.yaml'), 'utf8'),
+    });
+    const curated = tagged.augments.filter((a) => a.tagSource === 'curated');
+    expect(curated.length).toBeGreaterThanOrEqual(150);
+    const aim = tagged.augments.find((a) => a.apiName === 'AimForTheHead');
+    expect(aim?.tags).toContain('crit');
+    expect(aim?.tagSource).toBe('curated');
+    // Curated + derived together must give broad coverage.
+    const anyTags = tagged.augments.filter((a) => a.tags.length > 0);
+    expect(anyTags.length).toBeGreaterThanOrEqual(180);
+    // Items: Thornmail's curated antiheal must survive the pipeline.
+    const thornmail = tagged.items.find((i) => i.id === 223075);
+    expect(thornmail?.tags).toContain('antiheal');
+  });
+
+  it('derives conservative tags from CDragon markup for uncurated augments', () => {
+    const catalogsNoYaml = buildReal();
+    // With no YAML at all, everything tagged must be derived and in-vocabulary.
+    const tagged = catalogsNoYaml.augments.filter((a) => a.tags.length > 0);
+    expect(tagged.length).toBeGreaterThanOrEqual(150);
+    for (const a of tagged) {
+      expect(a.tagSource).toBe('derived');
+    }
+  });
+
+  it('omits kit/meta fields when championFull/opggAll inputs are absent', () => {
+    for (const c of catalogs.champions) {
+      expect(c.hasHardCc).toBeUndefined();
+      expect(c.meta).toBeUndefined();
+    }
+  });
+
+  it('mines kit booleans and meta when championFull/opggAll are provided', () => {
+    const championFull = {
+      data: {
+        Aatrox: {
+          passive: { description: 'His next basic attack deals bonus <physicalDamage>physical damage</physicalDamage>.' },
+          spells: [
+            { description: 'Aatrox slams his greatsword, knocking up enemies briefly.' },
+            { description: 'Aatrox dashes forward.' },
+          ],
+          stats: { attackrange: 175 },
+        },
+      },
+    };
+    const opggAll = {
+      data: [
+        {
+          id: 266,
+          average_stats: {
+            win: 1000, // must be ignored — policy
+            play: 2000,
+            total_place: 8000,
+            first_place: 300,
+            pick_rate: 0.12,
+            ban_rate: 0.02,
+            tier: 2,
+            rank: 30,
+          },
+        },
+      ],
+    };
+    const built = buildCatalogs({
+      patch,
+      ddragonItems: readFixture('ddragon-item.json'),
+      ddragonChampions: readFixture('ddragon-champion.json'),
+      cdragonArena: readFixture('cdragon-arena.json'),
+      ddragonChampionFull: championFull,
+      opggAll,
+    });
+    const aatrox = built.champions.find((c) => c.championId === 266);
+    expect(aatrox?.hasHardCc).toBe(true);
+    expect(aatrox?.hasDash).toBe(true);
+    expect(aatrox?.hasHeal).toBe(false);
+    expect(aatrox?.meta?.avgPlace).toBe(4);
+    expect(aatrox?.meta?.top1Rate).toBe(0.15);
+    expect(aatrox?.meta?.plays).toBe(2000);
+    // The win field must never surface anywhere in the catalog.
+    expect(JSON.stringify(aatrox)).not.toMatch(/"win/i);
   });
 });
 

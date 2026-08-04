@@ -48,3 +48,24 @@ const OFFER_KIND_LABELS: Record<OfferKindVm, string> = {
 export function formatOfferKind(kind: OfferKindVm): string {
   return OFFER_KIND_LABELS[kind];
 }
+
+/**
+ * Where the option physically sits on screen, as a word the player can act on
+ * without reading anything else. `slot` is the 0-indexed left-to-right position
+ * assigned by the OCR scanner, and survives the engine's sort-by-score — so the
+ * top-ranked option still knows which card it came from.
+ *
+ * Falls back to an ordinal for offer counts we have no left/right words for.
+ */
+export function formatSlotPosition(slot: number, total: number): string {
+  if (total === 3) {
+    if (slot === 0) return 'LEFT';
+    if (slot === 1) return 'MIDDLE';
+    if (slot === 2) return 'RIGHT';
+  }
+  if (total === 2) {
+    if (slot === 0) return 'LEFT';
+    if (slot === 1) return 'RIGHT';
+  }
+  return `#${slot + 1}`;
+}

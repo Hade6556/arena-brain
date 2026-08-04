@@ -343,16 +343,154 @@ body {
 
 /* --- Offer panel ------------------------------------------------------------ */
 
-.offer-header {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 8px;
+/*
+ * Read in a few hundred ms under a timer: ONE thing is big (which card to
+ * click), everything else is deliberately quiet. Sizes here are a hierarchy,
+ * not decoration — flattening them back out reintroduces the compare-three-
+ * cards problem this panel exists to remove.
+ */
+
+.offer {
+  min-width: 320px;
 }
 
-.offer-kind {
-  font-size: 13px;
+.pick {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 4px 2px 10px;
+}
+
+.pick-where {
+  flex: 0 0 auto;
+  text-align: center;
+}
+
+/* The single most important element on the entire overlay. */
+.pick-position {
+  font-size: 30px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.5px;
+  color: var(--tier-s);
+}
+
+.slot-dots {
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+  margin-top: 6px;
+}
+
+.slot-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.18);
+}
+
+.slot-dot-on {
+  background: var(--tier-s);
+  box-shadow: 0 0 6px rgba(255, 180, 58, 0.8);
+}
+
+.pick-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.pick-name {
+  font-size: 19px;
   font-weight: 700;
+  line-height: 1.2;
+}
+
+.pick-why {
+  margin-top: 3px;
+  font-size: 12px;
+  color: var(--text-dim);
+  line-height: 1.35;
+}
+
+.pick-tier {
+  flex: 0 0 auto;
+  font-size: 26px;
+  font-weight: 800;
+  line-height: 1;
+  align-self: flex-start;
+}
+
+.tier-s .pick-tier { color: var(--tier-s); }
+.tier-a .pick-tier { color: var(--tier-a); }
+.tier-b .pick-tier { color: var(--tier-b); }
+.tier-c .pick-tier { color: var(--tier-c); }
+
+/* Runners-up: present and ranked (policy), but never competing for attention. */
+.alts {
+  list-style: none;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  padding-top: 6px;
+}
+
+.alt {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--text-dim);
+}
+
+.alt-tier {
+  flex: 0 0 auto;
+  font-weight: 800;
+  width: 12px;
+}
+
+.tier-s .alt-tier { color: var(--tier-s); }
+.tier-a .alt-tier { color: var(--tier-a); }
+.tier-b .alt-tier { color: var(--tier-b); }
+.tier-c .alt-tier { color: var(--tier-c); }
+
+.alt-position {
+  flex: 0 0 auto;
+  font-weight: 700;
+  font-size: 10px;
+  letter-spacing: 0.5px;
+  color: var(--text-dim);
+  width: 44px;
+}
+
+.alt-name {
+  flex: 0 0 auto;
+  color: var(--text);
+}
+
+.alt-why {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11px;
+  opacity: 0.75;
+}
+
+.offer-foot {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 7px;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  color: var(--text-dim);
+}
+
+.offer-empty {
+  font-size: 13px;
+  color: var(--text-dim);
+  font-style: italic;
 }
 
 .offer-rarity {
@@ -368,98 +506,6 @@ body {
 .rarity-gold { color: var(--tier-s); }
 .rarity-prismatic { color: var(--tier-a); }
 .rarity-event { color: var(--ap); }
-
-.card {
-  display: flex;
-  gap: 10px;
-  padding: 8px 0;
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
-}
-
-.card:first-of-type {
-  border-top: none;
-}
-
-.card-tier {
-  font-size: 26px;
-  font-weight: 800;
-  line-height: 1;
-  width: 30px;
-  flex: 0 0 auto;
-  text-align: center;
-}
-
-.tier-s .card-tier { color: var(--tier-s); }
-.tier-a .card-tier { color: var(--tier-a); }
-.tier-b .card-tier { color: var(--tier-b); }
-.tier-c .card-tier { color: var(--tier-c); }
-
-.card-body {
-  flex: 1;
-  min-width: 0;
-}
-
-.card-top {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 8px;
-}
-
-.card-name {
-  font-size: 13px;
-  font-weight: 600;
-}
-
-.card-stats {
-  display: flex;
-  gap: 8px;
-  font-size: 11px;
-  color: var(--text-dim);
-  white-space: nowrap;
-}
-
-.score-bar {
-  height: 4px;
-  margin-top: 5px;
-  border-radius: 2px;
-  background: rgba(255, 255, 255, 0.08);
-  overflow: hidden;
-}
-
-.score-fill {
-  height: 100%;
-  border-radius: 2px;
-  background: linear-gradient(90deg, var(--tier-a), var(--tier-s));
-}
-
-.card-reasons {
-  list-style: none;
-  margin-top: 5px;
-  font-size: 11px;
-  color: var(--text-dim);
-}
-
-.card-reasons li::before {
-  content: '• ';
-  color: var(--text);
-}
-
-.card-badges {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  margin-top: 5px;
-}
-
-.badge {
-  font-size: 10px;
-  padding: 1px 7px;
-  border-radius: 9px;
-  border: 1px solid var(--panel-border);
-  background: rgba(255, 255, 255, 0.06);
-  color: var(--text-dim);
-}
 
 /* --- Gold plan --------------------------------------------------------------- */
 

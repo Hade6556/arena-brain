@@ -3,11 +3,13 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { setTimeout as sleep } from 'node:timers/promises';
 
-import { buildCatalogs, saveCatalogs } from '@arena-brain/core';
+import { buildCatalogs, saveCatalogs, transformToPriors } from '@arena-brain/core';
+import type { ChampionStatPriors } from '@arena-brain/shared';
 
 import { parseCliArgs } from './args.js';
 import {
   fetchCdragonArena,
+  fetchDdragonChampionFull,
   fetchDdragonChampions,
   fetchDdragonItems,
   fetchLatestPatch,
@@ -39,13 +41,43 @@ async function readOptional(file: string): Promise<string | undefined> {
 
 async function loadOnlineBundle(): Promise<StaticBundle> {
   const patch = await fetchLatestPatch();
-  const [ddragonItems, ddragonChampions, cdragonArena, opggAll] = await Promise.all([
-    fetchDdragonItems(patch),
-    fetchDdragonChampions(patch),
-    fetchCdragonArena(),
-    fetchOpggAll(),
-  ]);
-  return { patch, ddragonItems, ddragonChampions, cdragonArena, opggAll };
+  const [ddragonItems, ddragonChampions, ddragonChampionFull, cdragonArena, opggAll] =
+    await Promise.all([
+      fetchDdragonItems(patch),
+      fetchDdragonChampions(patch),
+      fetchDdragonChampionFull(patch),
+      fetchCdragonArena(),
+      fetchOpggAll(),
+    ]);
+  return { patch, ddragonItems, ddragonChampions, ddragonChampionFull, cdragonArena, opggAll };
+}
+
+/**
+ * Community tier letters computed from the aggregated priors — the bundled
+ * fallback for the live Blitz scrape. Plays-weighted average placement per
+ * augment across every champion, quantiled into S/A/B/C. Letters only: no
+ * win-rate-shaped number is ever written (policy firewall).
+ */
+function computeAugmentTiers(priorsById: Record<number, ChampionStatPriors>): Record<number, string> {
+  const agg = new Map<number, { placeSum: number; plays: number }>();
+  for (const priors of Object.values(priorsById)) {
+    for (const augment of priors.augments) {
+      const entry = agg.get(augment.id) ?? { placeSum: 0, plays: 0 };
+      entry.placeSum += augment.avgPlace * augment.plays;
+      entry.plays += augment.plays;
+      agg.set(augment.id, entry);
+    }
+  }
+  const rows = [...agg.entries()]
+    .filter(([, v]) => v.plays >= 100)
+    .map(([id, v]) => ({ id, avgPlace: v.placeSum / v.plays }))
+    .sort((a, b) => a.avgPlace - b.avgPlace);
+  const out: Record<number, string> = {};
+  rows.forEach((row, i) => {
+    const q = (i + 1) / rows.length;
+    out[row.id] = q <= 0.15 ? 'S' : q <= 0.4 ? 'A' : q <= 0.75 ? 'B' : 'C';
+  });
+  return out;
 }
 
 async function main(): Promise<void> {
@@ -71,6 +103,8 @@ async function main(): Promise<void> {
     cdragonArena: bundle.cdragonArena,
     augmentTagsYaml,
     itemTagsYaml,
+    ddragonChampionFull: bundle.ddragonChampionFull ?? undefined,
+    opggAll: bundle.opggAll,
   });
   saveCatalogs(outDir, catalogs, Date.now());
   bytes += Buffer.byteLength(JSON.stringify(catalogs));
@@ -81,10 +115,13 @@ async function main(): Promise<void> {
   bytes += Buffer.byteLength(opggAllJson);
 
   const champIds = pickTopChampionIds(opggAll, args.champs);
+  const allMode = args.champs === 'all';
+  const priorsById: Record<number, ChampionStatPriors> = {};
   let snapshots = 0;
   if (champIds.length > 0) {
     const champDir = path.join(outDir, 'opgg');
-    await mkdir(champDir, { recursive: true });
+    if (!allMode) await mkdir(champDir, { recursive: true });
+    const now = Date.now();
     for (const [i, id] of champIds.entries()) {
       let body: unknown;
       if (args.offline) {
@@ -92,21 +129,55 @@ async function main(): Promise<void> {
         if (body === null) continue;
       } else {
         if (i > 0) await sleep(OPGG_DELAY_MS);
-        body = await fetchOpggChampion(id);
-        await refreshRawOpggChampion(RAW_DIR, id, body);
+        try {
+          body = await fetchOpggChampion(id);
+        } catch (err) {
+          // All-mode covers 233 champions; one refusal must not kill the run.
+          console.warn(`[fetch-static] champion ${id} fetch failed, skipping:`, err);
+          continue;
+        }
+        // Raw per-champion fixtures stay small and curated: numeric mode only.
+        if (!allMode) await refreshRawOpggChampion(RAW_DIR, id, body);
       }
-      const json = JSON.stringify(body);
-      await writeFile(path.join(champDir, `${id}.json`), json, 'utf8');
-      bytes += Buffer.byteLength(json);
+      const priors = transformToPriors(body, id, catalogs.patch, now);
+      if (priors !== null) priorsById[id] = priors;
+      if (!allMode) {
+        const json = JSON.stringify(body);
+        await writeFile(path.join(champDir, `${id}.json`), json, 'utf8');
+        bytes += Buffer.byteLength(json);
+      }
       snapshots++;
     }
+  }
+
+  // The all-champion priors bundle is what the runtime actually consumes
+  // (CachedStatsProvider's bundled fallback). Written whenever ANY champion
+  // priors were produced, so numeric dev runs exercise the same path.
+  const priorCount = Object.keys(priorsById).length;
+  if (priorCount > 0) {
+    const priorsJson = JSON.stringify(priorsById);
+    await writeFile(path.join(outDir, 'priors.json'), priorsJson, 'utf8');
+    bytes += Buffer.byteLength(priorsJson);
+
+    const tiers = computeAugmentTiers(priorsById);
+    const tiersJson = JSON.stringify(tiers);
+    await writeFile(path.join(outDir, 'augment-tiers.json'), tiersJson, 'utf8');
+    bytes += Buffer.byteLength(tiersJson);
+  }
+
+  const coverage = catalogs.champions.length > 0 ? priorCount / catalogs.champions.length : 0;
+  if (allMode && coverage < 0.95) {
+    console.warn(
+      `[fetch-static] WARNING: priors cover only ${priorCount}/${catalogs.champions.length} ` +
+        `champions (${Math.round(coverage * 100)}%) — a release build wants >=95%`,
+    );
   }
 
   console.log(
     `[fetch-static] patch=${catalogs.patch} augments=${catalogs.augments.length} ` +
       `items=${catalogs.items.length} champions=${catalogs.champions.length} ` +
       `opggChampions=${opggAll.data.length} champSnapshots=${snapshots} ` +
-      `bytes=${bytes} out=${outDir} offline=${args.offline}`,
+      `priors=${priorCount} bytes=${bytes} out=${outDir} offline=${args.offline}`,
   );
 }
 
