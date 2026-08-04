@@ -1141,7 +1141,16 @@ export class Orchestrator {
         } catch (err) {
           this.logger.warn('ocr', 'applying probe shop evidence failed', err);
         }
-        if (this.offer === null || now - this.lastFullScanAt >= RESCAN_WHILE_VISIBLE_MS) {
+        // Rescan every probe tick while any slot is still unmatched (reveal
+        // animation, momentary occlusion) — the panel should converge to 3/3
+        // in a few hundred ms, not wait out the reroll cadence.
+        const incomplete =
+          this.offer !== null && this.offer.slots.some((s) => s.matchedId === undefined);
+        if (
+          this.offer === null ||
+          incomplete ||
+          now - this.lastFullScanAt >= RESCAN_WHILE_VISIBLE_MS
+        ) {
           await this.runFullScan(scanner, frame, mode, now, true);
         }
       } else if (this.offer !== null && this.probeSawOffer) {
