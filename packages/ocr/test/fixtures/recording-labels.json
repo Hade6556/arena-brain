@@ -1,0 +1,58 @@
+{
+  "_notes": [
+    "Ground-truth labels for real recorded frames under the recordings root",
+    "(~/Documents/ArenaBrain/recordings by default, ARENA_RECORDINGS_DIR to override).",
+    "Consumed by test/recordings.e2e.test.ts, which skips cleanly when the",
+    "recordings are absent (CI) and pins probe verdicts + full scanFrame",
+    "recognition against reality when they are present (dev machines).",
+    "probe: whether the offer UI is on screen. kind/names: expected scanFrame",
+    "result; names are per-slot, null = no assertion for that slot.",
+    "shot-758117 is the TRANSLUCENT card variant (arena world bleeding through",
+    "the cards) — the probe thresholds were widened for it; must not regress.",
+    "shot-164488 is the PRISMATIC card variant (bright pink/purple frames) with",
+    "the app's own advice panel occluding card 3's frame strip — quorum coverage.",
+    "Its slots 0/1 ('Glass Cannon', 'Transmute: Silver') are null because the",
+    "fetched CDragon augment list predates them — a catalog-freshness gap, not a",
+    "scanner bug (the margin rule correctly refuses to map Transmute: Silver onto",
+    "Transmute: Gold, 0.726 < 0.75 accept and 0.007 < 0.1 margin). Re-running",
+    "fetch-static once CDragon carries the live patch should let them be filled in.",
+    "shot-1014608 is a pure-black loading screen: interiors pass the probe's",
+    "darkness test, ONLY the frame strips reject it."
+  ],
+  "frames": [
+    {
+      "shot": "20260804-085141/shot-29436.png",
+      "probe": true,
+      "kind": "augment",
+      "names": ["Fallen Aegis", "Light 'em Up!", "Goredrink"]
+    },
+    {
+      "shot": "20260804-055957/shot-1319896.png",
+      "probe": true,
+      "kind": "stat-anvil",
+      "names": ["Two Random Shards", "Armor Shard", "Magic Resist Shard"]
+    },
+    {
+      "shot": "20260804-055957/shot-758117.png",
+      "probe": true,
+      "kind": "stat-anvil",
+      "names": ["Magic Penetration Shard", "Attack Speed Shard", "Unbreakable Shard"]
+    },
+    {
+      "shot": "20260804-113248/shot-164488.png",
+      "probe": true,
+      "kind": "augment",
+      "names": [null, null, "Jeweled Gauntlet"]
+    },
+    { "shot": "20260804-095528/shot-552587.png", "probe": true },
+    { "shot": "20260804-095528/shot-775579.png", "probe": true },
+    { "shot": "20260804-095528/shot-1025159.png", "probe": true },
+    { "shot": "20260804-113248/shot-443793.png", "probe": true },
+    { "shot": "20260804-113248/shot-787718.png", "probe": true },
+    { "shot": "20260804-095528/shot-997702.png", "probe": false },
+    { "shot": "20260804-113248/shot-1014608.png", "probe": false },
+    { "shot": "20260804-055957/shot-417577.png", "probe": false },
+    { "shot": "20260804-055957/shot-1220089.png", "probe": false },
+    { "shot": "20260804-055957/shot-1406496.png", "probe": false }
+  ]
+}

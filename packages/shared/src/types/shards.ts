@@ -45,6 +45,9 @@ export const STAT_SHARDS: ShardInfo[] = [
   { id: 9_000_008, name: 'Might Shard', searchName: 'might shard', tags: ['ad', 'ap', 'statanvil'] },
   { id: 9_000_009, name: 'Unbreakable Shard', searchName: 'unbreakable shard', tags: ['armor', 'mr', 'statanvil'] },
   { id: 9_000_010, name: 'Two Random Shards', searchName: 'two random shards', tags: ['statanvil', 'random'] },
+  // Observed in recordings/20260804-055957/shot-758117.png ("+15 Magic
+  // Penetration", Stat Anvil pill) — missing from the original 10-entry set.
+  { id: 9_000_011, name: 'Magic Penetration Shard', searchName: 'magic penetration shard', tags: ['magicpen', 'ap', 'statanvil'] },
 ];
 
 export function findShard(id: number): ShardInfo | undefined {
