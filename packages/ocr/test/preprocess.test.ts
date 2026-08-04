@@ -1,6 +1,12 @@
 import sharp from 'sharp';
 import { describe, expect, it } from 'vitest';
-import { preprocessForOcr } from '../src/preprocess.js';
+import type { RawFrame } from '@arena-brain/shared';
+import {
+  preprocessBanner,
+  preprocessBannerRaw,
+  preprocessForOcr,
+  preprocessRawForOcr,
+} from '../src/preprocess.js';
 import { renderLine } from './fixtures.js';
 
 const PNG_MAGIC = Buffer.from([0x89, 0x50, 0x4e, 0x47]);
@@ -35,5 +41,39 @@ describe('preprocessForOcr', () => {
 
   it('rejects undecodable input', async () => {
     await expect(preprocessForOcr(Buffer.from('not a png'))).rejects.toThrow();
+  });
+});
+
+async function toRawFrame(png: Buffer): Promise<RawFrame> {
+  const { data, info } = await sharp(png)
+    .toColourspace('srgb')
+    .ensureAlpha()
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+  return { data, width: info.width, height: info.height, channels: 4 };
+}
+
+/**
+ * The raw-input variants must be pixel-identical to the PNG-input paths: they
+ * run the same ops in the same sequential order and differ only in skipping
+ * the intermediate PNG encodes.
+ */
+describe('raw-input preprocess parity', () => {
+  it('preprocessRawForOcr matches preprocessForOcr pixel-for-pixel', async () => {
+    const png = await renderLine('Warmup Routine', 600, 40);
+    const viaPng = await sharp(await preprocessForOcr(png)).raw().toBuffer();
+    const viaRaw = await sharp(await preprocessRawForOcr(await toRawFrame(png)))
+      .raw()
+      .toBuffer();
+    expect(viaRaw.equals(viaPng)).toBe(true);
+  });
+
+  it('preprocessBannerRaw matches preprocessBanner pixel-for-pixel', async () => {
+    const png = await renderLine('ROUND 11', 250, 32);
+    const viaPng = await sharp(await preprocessBanner(png)).raw().toBuffer();
+    const viaRaw = await sharp(await preprocessBannerRaw(await toRawFrame(png)))
+      .raw()
+      .toBuffer();
+    expect(viaRaw.equals(viaPng)).toBe(true);
   });
 });

@@ -5,12 +5,13 @@ import { describe, expect, it } from 'vitest';
 import { DEFAULT_16X9_PRESET, loadRegionPreset } from '../src/regions.js';
 
 describe('DEFAULT_16X9_PRESET', () => {
-  it('has 3 augment regions, 3 anvil regions and a shop probe within [0,1]', () => {
+  it('has 3 name regions per layout and 3+3 probe rects within [0,1]', () => {
     expect(DEFAULT_16X9_PRESET.name).toBe('16x9');
     expect(DEFAULT_16X9_PRESET.aspect).toBe('16:9');
     expect(DEFAULT_16X9_PRESET.regions.augmentName).toHaveLength(3);
     expect(DEFAULT_16X9_PRESET.regions.anvilName).toHaveLength(3);
-    expect(DEFAULT_16X9_PRESET.regions.shopProbe).toHaveLength(1);
+    expect(DEFAULT_16X9_PRESET.regions.cardFrame).toHaveLength(3);
+    expect(DEFAULT_16X9_PRESET.regions.cardInterior).toHaveLength(3);
     for (const list of Object.values(DEFAULT_16X9_PRESET.regions)) {
       for (const r of list) {
         expect(r.x).toBeGreaterThanOrEqual(0);

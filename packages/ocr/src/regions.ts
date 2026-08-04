@@ -31,7 +31,22 @@ export const DEFAULT_16X9_PRESET: RegionPreset = {
       { x: 0.4292, y: 0.387, w: 0.1406, h: 0.028 },
       { x: 0.6136, y: 0.387, w: 0.1406, h: 0.028 },
     ],
-    shopProbe: [{ x: 0.46, y: 0.88, w: 0.08, h: 0.03 }],
+    // Offer-probe rects (see probe.ts for the thresholds and the field data):
+    // cardFrame = the silver top edge of each card (280x6px strips at
+    // x=470/824/1178, y=184); cardInterior = flat card body below the
+    // description, above the reroll button (90x50px at x=560/914/1268, y=585).
+    // Same card geometry (centers 604/959/1313, pitch 354.5px) as the name
+    // rects — recalibrating one recalibrates all.
+    cardFrame: [
+      { x: 0.2448, y: 0.1704, w: 0.1458, h: 0.0056 },
+      { x: 0.4292, y: 0.1704, w: 0.1458, h: 0.0056 },
+      { x: 0.6135, y: 0.1704, w: 0.1458, h: 0.0056 },
+    ],
+    cardInterior: [
+      { x: 0.2917, y: 0.5417, w: 0.0469, h: 0.0463 },
+      { x: 0.476, y: 0.5417, w: 0.0469, h: 0.0463 },
+      { x: 0.6604, y: 0.5417, w: 0.0469, h: 0.0463 },
+    ],
     // The HUD's fixed top-center "ROUND N" banner — the authoritative round
     // source. Calibrated against 5 real captures across two sessions: this
     // rect (with the scanner's +0.002-height retry) reads R1/R8/R11/R12.

@@ -25,7 +25,7 @@ import {
 // PURE entry only. Everything native (tesseract.js / sharp / node-screenshots)
 // is loaded through a dynamic import inside ensureOcrEngine() so a broken native
 // binary degrades OCR instead of killing the whole main process at import time.
-import { DEFAULT_16X9_PRESET } from '@arena-brain/ocr';
+import { DEFAULT_16X9_PRESET, loadRegionPreset, probeOffer } from '@arena-brain/ocr';
 import { ARENA_GAME_MODE, IPC, STAT_SHARDS } from '@arena-brain/shared';
 import type {
   AppSettings,
@@ -43,6 +43,8 @@ import type {
   PollerErrorVm,
   RankedOption,
   RawAllGameData,
+  RawFrame,
+  RegionPreset,
   ReplayControlPayload,
   RoundEstimate,
 } from '@arena-brain/shared';
@@ -56,7 +58,7 @@ import type {
 // type-only: erased at build time, so the native entry is never statically imported
 import type { OfferScanner } from '@arena-brain/ocr/native';
 import { CompanionServer, lanUrls } from './companionServer.js';
-import { SessionRecorder } from './recorder.js';
+import { SessionRecorder, realCapture } from './recorder.js';
 import type { Logger } from './log.js';
 import type { SettingsChangeEvent, SettingsStore } from './settings.js';
 
@@ -70,22 +72,46 @@ export interface OrchestratorDeps {
 
 type OcrStatus = 'off' | 'idle' | 'ok' | 'degraded';
 
-/** Shop is open: scan often enough to catch the offer while it is on screen. */
-const OCR_FAST_SCAN_MS = 900;
 /**
- * Not in shop: keep scanning anyway, slowly. v0.1 gated scanTick on phase===SHOP
- * while OCR was the thing meant to DETECT the shop — circular dead code that
- * meant OCR never ran once in the field test.
+ * Fixed probe cadence, all phases. Each tick is ONE frame grab + ~1ms of pixel
+ * math (probe.ts); the expensive OCR pass only runs when the probe sees the
+ * offer UI, so the loop can afford to tick fast at all times. v0.1 gated
+ * scanning on phase===SHOP while OCR was the thing meant to DETECT the shop —
+ * circular dead code that meant OCR never ran once in the field test; the
+ * probe is the cheap always-on detector that breaks that circle.
  */
-const OCR_DISCOVERY_SCAN_MS = 4000;
+const PROBE_INTERVAL_MS = 300;
+/** Probe-visible with an offer already published: re-scan this often (rerolls). */
+const RESCAN_WHILE_VISIBLE_MS = 900;
+/**
+ * Phase says SHOP but the probe can't see cards (unseen card variant, odd
+ * resolution): degrade to a slow full-scan cadence, never to blindness.
+ */
+const FALLBACK_SCAN_MS = 2000;
+/**
+ * Consecutive probe misses before a published offer is cleared. One occluded
+ * frame (tooltip over the cards, damage flash) must not nuke the panel while
+ * the user is reading it.
+ */
+const PROBE_CLEAR_MISSES = 3;
 /** Republish cadence so a renderer that reloaded/attached late always converges. */
 const HEARTBEAT_MS = 2000;
 const MAX_TOASTS = 3;
 const MAX_POLLER_ERRORS = 5;
 /** A scan needs this many recognised slots before it counts as shop evidence. */
 const OCR_MIN_MATCHED_SLOTS = 2;
-/** ...and this many identical consecutive frames before the offer is published. */
+/** ...and this many identical consecutive frames before the offer is published... */
 const OFFER_MIN_FRAMES = 2;
+/**
+ * ...UNLESS the frame is strong on its own: 3/3 matched slots publish
+ * immediately (each already passed matcher score>=0.75 AND margin>=0.1 on a
+ * probe-confirmed offer frame — a coordinated triple false positive is not a
+ * realistic failure mode), and 2/3 publishes immediately when both accepted
+ * scores clear this bar. Weaker frames keep the 2-frame confirmation.
+ */
+const OFFER_INSTANT_TWO_SLOT_SCORE = 0.85;
+/** Recorder screenshots reuse the probe's frame when it is at most this stale. */
+const RECORDER_FRAME_MAX_AGE_MS = 2000;
 /** Per-tick failures repeat every poll; log the first, then at most one per window. */
 const WARN_THROTTLE_MS = 30_000;
 const FALLBACK_ROUND: RoundEstimate = { round: null, confidence: 'low' };
@@ -119,12 +145,32 @@ export class Orchestrator {
 
   private scanner: OfferScanner | null = null;
   private ocrEngine: { dispose(): Promise<void> } | null = null;
-  private captureSource: { dispose(): Promise<void> } | null = null;
+  private captureSource:
+    | { captureFrame(bounds: { x: number; y: number; width: number; height: number }): Promise<RawFrame>; dispose(): Promise<void> }
+    | null = null;
+  /** The dynamically-imported native module; kept for rawFrameToPng (recorder). */
+  private ocrNative: typeof import('@arena-brain/ocr/native') | null = null;
+  private regionPreset: RegionPreset = DEFAULT_16X9_PRESET;
   private ocrTimer: ReturnType<typeof setTimeout> | null = null;
   private ocrLoopRunning = false;
   private ocrInitFailed = false;
   private ocrKilled = false;
   private scanBusy = false;
+
+  // --- probe state -----------------------------------------------------------
+  /** Consecutive probe misses while an offer is published (clear hysteresis). */
+  private probeMisses = 0;
+  /**
+   * True once the probe has corroborated the currently-published offer. An
+   * offer that only the FALLBACK scan ever saw (probe blind spot) must not be
+   * cleared by probe misses — it falls back to phase-exit clearing instead.
+   */
+  private probeSawOffer = false;
+  private lastFullScanAt = Number.NEGATIVE_INFINITY;
+  private lastScanHitAt: number | null = null;
+  /** Most recent probe frame; recorder screenshots reuse it instead of re-grabbing. */
+  private lastProbeFrame: RawFrame | null = null;
+  private lastProbeFrameAt = Number.NEGATIVE_INFINITY;
 
   private recorder: SessionRecorder | null = null;
 
@@ -512,6 +558,11 @@ export class Orchestrator {
     this.intel = null;
     this.goldPlan = null;
     this.lastBannerScanAt = Number.NEGATIVE_INFINITY;
+    this.probeMisses = 0;
+    this.probeSawOffer = false;
+    this.lastFullScanAt = Number.NEGATIVE_INFINITY;
+    this.lastProbeFrame = null;
+    this.lastProbeFrameAt = Number.NEGATIVE_INFINITY;
     this.publish();
   }
 
@@ -583,7 +634,14 @@ export class Orchestrator {
       if (!this.deps.settings.get().recordingEnabled || this.liveStatus !== 'live') return;
       if (this.recorder === null) {
         const rootDir = this.recordingsRoot();
-        this.recorder = new SessionRecorder({ rootDir, clock: this.clock });
+        // Late-binding closure: the recorder usually exists before the OCR
+        // engine (first live tick vs first probe tick), so every capture
+        // decides at call time whether a fresh probe frame is available.
+        this.recorder = new SessionRecorder({
+          rootDir,
+          clock: this.clock,
+          captureFn: () => this.recorderCapture(),
+        });
         this.logger.info('recorder', 'recording session started', { rootDir });
       }
       const rawGold = raw.activePlayer?.currentGold;
@@ -592,6 +650,24 @@ export class Orchestrator {
     } catch (err) {
       this.warnThrottled('record', 'recorder', 'recording tick failed', err);
     }
+  }
+
+  /**
+   * Recorder screenshots reuse the probe loop's frame when it is fresh — the
+   * recorder used to run its OWN full-monitor capture stream every 900ms
+   * during SHOP, racing the scanner for the same native capture path.
+   */
+  private recorderCapture(): Promise<Buffer> {
+    const frame = this.lastProbeFrame;
+    const native = this.ocrNative;
+    if (
+      frame !== null &&
+      native !== null &&
+      this.clock.now() - this.lastProbeFrameAt <= RECORDER_FRAME_MAX_AGE_MS
+    ) {
+      return native.rawFrameToPng(frame);
+    }
+    return realCapture();
   }
 
   private endRecording(): void {
@@ -645,16 +721,19 @@ export class Orchestrator {
     try {
       if (change.phase === 'SHOP') {
         this.roundTracker?.observeShopEntered();
-      } else {
-        this.offer = null;
-        this.rankedOptions = null;
+      } else if (this.offer !== null && !this.probeSawOffer) {
+        // Probe-corroborated offers are cleared by probe-miss hysteresis, which
+        // tracks the real shop UI instead of the 45s phase timeout. An offer
+        // only the fallback scan ever saw keeps the old phase-exit clearing —
+        // without probe sight there is no better close signal.
+        this.clearOffer(`phase -> ${change.phase} (offer never probe-corroborated)`);
       }
     } catch (err) {
       this.logger.warn('phase', 'phase change handling failed', err);
     }
-    // The scan loop keeps running across phases (it is what DETECTS the shop);
-    // only its cadence follows the phase, so re-arm it on the new delay.
-    this.retimeOcrLoop();
+    // The probe loop runs at a fixed cadence across phases (it is what DETECTS
+    // the shop) — no per-phase re-arming, which is also what used to push a
+    // nearly-due scan out by a full extra delay on every phase flip.
     this.publish();
   }
 
@@ -853,10 +932,6 @@ export class Orchestrator {
     return this.deps.settings.get().ocrEnabled;
   }
 
-  private ocrDelayMs(): number {
-    return this.phase?.phase === 'SHOP' ? OCR_FAST_SCAN_MS : OCR_DISCOVERY_SCAN_MS;
-  }
-
   private async ensureOcrEngine(): Promise<boolean> {
     if (this.scanner !== null) return true;
     if (this.ocrInitFailed || this.ocrKilled) return false;
@@ -894,6 +969,24 @@ export class Orchestrator {
       const capture = new native.NodeScreenshotsCaptureSource();
       this.ocrEngine = ocr;
       this.captureSource = capture;
+      this.ocrNative = native;
+      // The shipped data/regions/16x9.json is the editable calibration source;
+      // merging PER KEY over the built-in preset means a stale disk file that
+      // predates a region (e.g. the probe rects) cannot silently starve it.
+      const presetPath = join(this.deps.appPaths.resourcesRoot, 'data', 'regions', '16x9.json');
+      const diskPreset = loadRegionPreset(presetPath);
+      this.regionPreset =
+        diskPreset === null
+          ? DEFAULT_16X9_PRESET
+          : {
+              ...DEFAULT_16X9_PRESET,
+              ...diskPreset,
+              regions: { ...DEFAULT_16X9_PRESET.regions, ...diskPreset.regions },
+            };
+      this.logger.info('ocr', 'region preset resolved', {
+        source: diskPreset === null ? 'built-in DEFAULT_16X9_PRESET' : presetPath,
+        keys: Object.keys(this.regionPreset.regions),
+      });
       this.scanner = new native.OfferScanner({
         capture,
         ocr,
@@ -914,7 +1007,7 @@ export class Orchestrator {
           name: s.name,
           searchName: s.searchName,
         })),
-        preset: DEFAULT_16X9_PRESET,
+        preset: this.regionPreset,
       });
       if (this.ocrStatus === 'off' || this.ocrStatus === 'degraded') this.ocrStatus = 'idle';
       this.logger.info('ocr', 'engine initialised', {
@@ -938,8 +1031,8 @@ export class Orchestrator {
   }
 
   /**
-   * Self-rescheduling scan loop. It runs whenever the Live Client is live, NOT
-   * only in SHOP: discovering the shop is exactly what OCR is for.
+   * Self-rescheduling probe loop. It runs whenever the Live Client is live, NOT
+   * only in SHOP: discovering the shop is exactly what the probe is for.
    */
   private startOcrLoop(reason: string): void {
     if (this.ocrLoopRunning || this.ocrKilled) return;
@@ -950,11 +1043,11 @@ export class Orchestrator {
     if (this.liveStatus !== 'live') return;
     if (this.ocrStatus === 'off') this.ocrStatus = 'idle';
     this.ocrLoopRunning = true;
-    this.logger.info('ocr', 'scan loop started', {
+    this.logger.info('ocr', 'probe loop started', {
       reason,
       phase: this.phase?.phase ?? 'UNKNOWN',
     });
-    void this.scanTick('auto');
+    void this.probeTick('auto');
   }
 
   private stopOcrLoop(reason: string): void {
@@ -964,29 +1057,28 @@ export class Orchestrator {
     }
     if (!this.ocrLoopRunning) return;
     this.ocrLoopRunning = false;
-    this.logger.info('ocr', 'scan loop stopped', { reason });
+    this.logger.info('ocr', 'probe loop stopped', { reason });
   }
 
-  private scheduleScan(delayMs = this.ocrDelayMs()): void {
+  private scheduleProbe(delayMs = PROBE_INTERVAL_MS): void {
     if (!this.ocrLoopRunning) return;
     if (this.ocrTimer !== null) clearTimeout(this.ocrTimer);
     this.ocrTimer = setTimeout(() => {
       this.ocrTimer = null;
-      void this.scanTick('auto');
+      void this.probeTick('auto');
     }, delayMs);
     this.ocrTimer.unref?.();
   }
 
-  /** Phase changed: re-arm the pending scan on the new cadence. */
-  private retimeOcrLoop(): void {
-    if (!this.ocrLoopRunning || this.ocrTimer === null) return;
-    this.scheduleScan();
-  }
-
-  private async scanTick(mode: 'augment' | 'item' | 'auto'): Promise<void> {
+  /**
+   * One probe tick: ONE full-frame grab, ~1ms of pixel math, and OCR only when
+   * the offer UI is actually on screen. The frame is shared by the probe, the
+   * offer scan, the round banner, and the session recorder.
+   */
+  private async probeTick(mode: 'augment' | 'item' | 'auto'): Promise<void> {
     if (this.scanBusy) {
-      // a hotkey scan overlapped the loop; the in-flight scan re-arms the timer
-      this.scheduleScan();
+      // a hotkey scan overlapped the loop; the in-flight tick re-arms the timer
+      this.scheduleProbe();
       return;
     }
     if (this.ocrKilled) {
@@ -994,7 +1086,7 @@ export class Orchestrator {
       return;
     }
     if (this.liveStatus !== 'live' || !this.ocrEnabled()) {
-      this.logger.debug('ocr', 'scan skipped', {
+      this.logger.debug('ocr', 'probe skipped', {
         liveStatus: this.liveStatus,
         ocrEnabled: this.ocrEnabled(),
       });
@@ -1006,39 +1098,94 @@ export class Orchestrator {
     try {
       const ready = await this.ensureOcrEngine();
       const scanner = this.scanner;
-      if (!ready || scanner === null) return;
-      this.counters.scans += 1;
+      const capture = this.captureSource;
+      if (!ready || scanner === null || capture === null) return;
       // League runs fullscreen-borderless: the primary display bounds are the game window.
       const display = screen.getPrimaryDisplay().bounds;
       const bounds = { x: display.x, y: display.y, width: display.width, height: display.height };
-      const detected = (await scanner.scanOnce(bounds, mode)) as DetectedOffer | null;
-      this.onScanResult(detected);
-      await this.maybeScanBanner(scanner, bounds);
+
+      const frame = await capture.captureFrame(bounds);
+      const now = this.clock.now();
+      this.lastProbeFrame = frame;
+      this.lastProbeFrameAt = now;
+
+      const probe = probeOffer(frame, this.regionPreset);
+      if (probe.visible) {
+        this.probeMisses = 0;
+        if (this.offer !== null) this.probeSawOffer = true;
+        try {
+          // Seeing the offer UI IS the shop. Re-stamping the evidence every
+          // probe tick also keeps shopEnteredAt fresh, so the 45s SHOP timeout
+          // cannot fire (and nuke the panel) while the shop is actually open.
+          this.phase?.ocrShopEvidence();
+        } catch (err) {
+          this.logger.warn('ocr', 'applying probe shop evidence failed', err);
+        }
+        if (this.offer === null || now - this.lastFullScanAt >= RESCAN_WHILE_VISIBLE_MS) {
+          await this.runFullScan(scanner, frame, mode, now, true);
+        }
+      } else if (this.offer !== null && this.probeSawOffer) {
+        this.probeMisses += 1;
+        if (this.probeMisses >= PROBE_CLEAR_MISSES) {
+          this.clearOffer('probe lost the offer UI');
+        }
+      } else {
+        this.probeMisses = 0;
+        // Probe blind spot (unseen card variant, odd resolution) while the
+        // phase machine still believes SHOP: degrade to a slow full-scan
+        // cadence rather than going blind.
+        if (this.phase?.phase === 'SHOP' && now - this.lastFullScanAt >= FALLBACK_SCAN_MS) {
+          await this.runFullScan(scanner, frame, mode, now, false);
+        }
+      }
+
+      await this.maybeScanBanner(scanner, frame);
     } catch (err) {
       this.ocrStatus = 'degraded';
-      this.warnThrottled('scan', 'ocr', 'scan failed', err);
+      this.warnThrottled('scan', 'ocr', 'probe tick failed', err);
       this.publish();
     } finally {
       this.scanBusy = false;
       if (this.ocrInitFailed || this.ocrKilled) this.stopOcrLoop('ocr unavailable');
-      else this.scheduleScan();
+      else this.scheduleProbe();
     }
   }
 
-  /**
-   * Read the HUD "ROUND N" banner — the authoritative round source (income
-   * inference proved unreliable against real recordings; see RoundTracker).
-   * Throttled to its own cadence: one extra OCR call at most every 8s.
-   */
-  private async maybeScanBanner(
+  private async runFullScan(
     scanner: OfferScanner,
-    bounds: { x: number; y: number; width: number; height: number },
+    frame: RawFrame,
+    mode: 'augment' | 'item' | 'auto',
+    now: number,
+    probeVisible: boolean,
   ): Promise<void> {
+    this.counters.scans += 1;
+    this.lastFullScanAt = now;
+    const detected = (await scanner.scanFrame(frame, mode)) as DetectedOffer | null;
+    this.onScanResult(detected, probeVisible);
+  }
+
+  private clearOffer(reason: string): void {
+    this.probeMisses = 0;
+    this.probeSawOffer = false;
+    if (this.offer === null) return;
+    this.logger.info('ocr', 'offer cleared', { reason });
+    this.offer = null;
+    this.rankedOptions = null;
+    this.publish();
+  }
+
+  /**
+   * Read the HUD "ROUND N" banner from the probe's frame — the authoritative
+   * round source (income inference proved unreliable against real recordings;
+   * see RoundTracker). Throttled to one extra OCR call at most every 8s; adds
+   * NO extra screen grab.
+   */
+  private async maybeScanBanner(scanner: OfferScanner, frame: RawFrame): Promise<void> {
     const now = this.clock.now();
     if (now - this.lastBannerScanAt < 8_000) return;
     this.lastBannerScanAt = now;
     try {
-      const round = (await scanner.scanRoundBanner(bounds)) as number | null;
+      const round = (await scanner.scanRoundBannerFrame(frame)) as number | null;
       if (round === null) return;
       const before = this.roundTracker?.estimate.round ?? null;
       this.roundTracker?.observeBanner(round);
@@ -1052,7 +1199,7 @@ export class Orchestrator {
     }
   }
 
-  private onScanResult(detected: DetectedOffer | null): void {
+  private onScanResult(detected: DetectedOffer | null, probeVisible: boolean): void {
     const matched =
       detected === null ? 0 : detected.slots.filter((slot) => slot.matchedId !== undefined).length;
 
@@ -1062,6 +1209,7 @@ export class Orchestrator {
     }
 
     this.counters.scanHits += 1;
+    this.lastScanHitAt = this.clock.now();
     this.ocrStatus = 'ok';
 
     try {
@@ -1072,17 +1220,27 @@ export class Orchestrator {
       this.logger.warn('ocr', 'applying shop evidence failed', err);
     }
 
-    // Wait for a stable repeat before acting on it: one frame is a coin flip.
-    if (detected.frames < OFFER_MIN_FRAMES) return;
+    // Strong frames publish IMMEDIATELY (see OFFER_INSTANT_TWO_SLOT_SCORE);
+    // weaker ones still wait for a stable repeat — one shaky frame is a coin flip.
+    const scores = detected.slots
+      .filter((slot) => slot.matchedId !== undefined)
+      .map((slot) => slot.confidence);
+    const instant =
+      matched === 3 ||
+      (matched === 2 && scores.every((s) => s >= OFFER_INSTANT_TWO_SLOT_SCORE));
+    if (!instant && detected.frames < OFFER_MIN_FRAMES) return;
 
     const previousKey = this.offerKey(this.offer);
     this.offer = detected;
+    if (probeVisible) this.probeSawOffer = true;
     const key = this.offerKey(detected);
     if (key !== previousKey) {
       this.logger.info('ocr', 'offer detected', {
         kind: detected.kind,
         frames: detected.frames,
         matched,
+        instant,
+        scores: scores.map((s) => Number(s.toFixed(3))),
         names: detected.slots.map((slot) => slot.matchedName ?? slot.rawText),
       });
     }
@@ -1101,6 +1259,9 @@ export class Orchestrator {
     this.ocrEngine = null;
     this.captureSource = null;
     this.scanner = null;
+    this.ocrNative = null;
+    this.lastProbeFrame = null;
+    this.lastProbeFrameAt = Number.NEGATIVE_INFINITY;
     if (engine !== null) {
       void engine.dispose().catch((err: unknown) => {
         this.logger.warn('ocr', 'engine dispose failed', err);
@@ -1266,7 +1427,7 @@ export class Orchestrator {
         this.logger.warn('hotkeys', 'forceShop failed', err);
       }
       this.startOcrLoop('hotkey');
-      void this.scanTick('auto');
+      void this.probeTick('auto');
     });
     this.tryRegister(hotkeys.toggleOverlay, () => {
       const win = this.deps.overlayWindow;
@@ -1369,6 +1530,7 @@ export class Orchestrator {
       phase: this.phase?.phase ?? 'UNKNOWN',
       ocr: this.ocrStatus,
       counters: { ...this.counters },
+      lastScanHitAt: this.lastScanHitAt,
       lastPollerErrors: this.pollerErrors.map((e) => ({ ...e })),
       logFile: this.logger.filePath,
       companion: this.companionInfo(),

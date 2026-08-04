@@ -56,6 +56,8 @@ export interface DiagnosticsSnapshot {
   phase: 'UNKNOWN' | 'SHOP' | 'COMBAT';
   ocr: 'off' | 'idle' | 'ok' | 'degraded';
   counters: { polls: number; vmPushes: number; scans: number; scanHits: number };
+  /** clock time of the last scan that recognised an offer, null before the first */
+  lastScanHitAt: number | null;
   lastPollerErrors: PollerErrorVm[];
   logFile: string;
   companion: CompanionInfo | null;

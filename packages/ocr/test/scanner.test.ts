@@ -1,5 +1,6 @@
 import sharp from 'sharp';
 import { beforeEach, describe, expect, it } from 'vitest';
+import { STAT_SHARDS } from '@arena-brain/shared';
 import type { Clock, OcrEngine, WindowBounds } from '@arena-brain/shared';
 import { CallbackCaptureSource } from '../src/capture/nodeScreenshotsSource.js';
 import type { DictEntry } from '../src/matcher.js';
@@ -93,20 +94,30 @@ describe('CallbackCaptureSource', () => {
 
 describe('OfferScanner', () => {
   let frame: Buffer;
+  let frameFetches: number;
   let stub: StubOcr;
   let clock: FakeClock;
   let scanner: OfferScanner;
 
   beforeEach(async () => {
     frame = await composeFrame(NAMES_A);
+    frameFetches = 0;
     stub = new StubOcr([...NAMES_A]);
     clock = new FakeClock();
     const deps: ScannerDeps = {
-      capture: new CallbackCaptureSource(async () => ({ png: frame, bounds })),
+      capture: new CallbackCaptureSource(async () => {
+        frameFetches++;
+        return { png: frame, bounds };
+      }),
       ocr: stub,
       clock,
       augmentDict,
       itemDict,
+      shardDict: STAT_SHARDS.map((s) => ({
+        id: s.id,
+        name: s.name,
+        searchName: s.searchName,
+      })),
       preset: DEFAULT_16X9_PRESET,
     };
     scanner = new OfferScanner(deps);
@@ -159,14 +170,24 @@ describe('OfferScanner', () => {
     expect(again?.firstSeenAt).toBe(9_000);
   });
 
-  it('auto hint falls through to the item dict on anvil offers', async () => {
+  it('auto hint resolves anvil offers from the item dict', async () => {
     stub.texts = itemDict.map((e) => e.name);
     const offer = await scanner.scanOnce(bounds, 'auto');
     expect(offer).not.toBeNull();
     expect(offer?.kind).toBe('legendary-anvil');
     expect(offer?.slots.map((s) => s.matchedId)).toEqual(itemDict.map((e) => e.id));
-    // first pass over augment regions + retry over anvil regions
-    expect(stub.calls).toBe(6);
+    // one OCR call per slot: the SAME text is matched against every dict, so
+    // there is no second capture/OCR pass when the augment dict comes up empty
+    expect(stub.calls).toBe(3);
+  });
+
+  it('auto hint resolves stat anvils from the shard dict', async () => {
+    stub.texts = ['Two Random Shards', 'Armor Shard', 'Magic Resist Shard'];
+    const offer = await scanner.scanOnce(bounds, 'auto');
+    expect(offer).not.toBeNull();
+    expect(offer?.kind).toBe('stat-anvil');
+    expect(offer?.slots.map((s) => s.matchedId)).toEqual([9_000_010, 9_000_004, 9_000_005]);
+    expect(stub.calls).toBe(3);
   });
 
   it('auto hint keeps augment kind when augments match', async () => {
@@ -175,11 +196,21 @@ describe('OfferScanner', () => {
     expect(stub.calls).toBe(3);
   });
 
-  it('item hint scans anvil regions with the item dict', async () => {
+  it('item hint resolves with the item dict', async () => {
     stub.texts = itemDict.map((e) => e.name);
     const offer = await scanner.scanOnce(bounds, 'item');
     expect(offer?.kind).toBe('legendary-anvil');
     expect(offer?.slots).toHaveLength(3);
     expect(stub.calls).toBe(3);
+  });
+
+  it('captures ONE frame per scan regardless of dictionaries tried', async () => {
+    stub.texts = ['zzz qqq', 'jjj kkk', 'vvv www'];
+    await scanner.scanOnce(bounds, 'auto');
+    expect(frameFetches).toBe(1);
+
+    stub.texts = [...NAMES_A];
+    await scanner.scanOnce(bounds, 'auto');
+    expect(frameFetches).toBe(2);
   });
 });

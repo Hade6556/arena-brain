@@ -52,8 +52,12 @@ interface MonitorLike {
   captureImage(): Promise<{ toPng(): Buffer | Promise<Buffer> }>;
 }
 
-/** Default backend: node-screenshots, required lazily so tests never load the native module. */
-function realCapture(): Promise<Buffer> {
+/**
+ * Default backend: node-screenshots, required lazily so tests never load the
+ * native module. Exported so a caller-supplied captureFn can fall back to it
+ * when it has no fresher frame to share.
+ */
+export function realCapture(): Promise<Buffer> {
   const require = createRequire(import.meta.url);
   const { Monitor } = require('node-screenshots') as {
     Monitor: { all(): MonitorLike[] };

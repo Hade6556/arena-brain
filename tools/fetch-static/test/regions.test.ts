@@ -18,7 +18,8 @@ describe('data/regions/16x9.json', () => {
     expect(preset.aspect).toBe('16:9');
     expect(preset.regions.augmentName).toHaveLength(3);
     expect(preset.regions.anvilName).toHaveLength(3);
-    expect(preset.regions.shopProbe).toHaveLength(1);
+    expect(preset.regions.cardFrame).toHaveLength(3);
+    expect(preset.regions.cardInterior).toHaveLength(3);
     expect(preset.regions.roundBanner).toHaveLength(1);
   });
 

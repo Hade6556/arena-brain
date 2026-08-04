@@ -59,14 +59,21 @@ describe('matchText against the full 225-augment dict', () => {
     }
   });
 
-  it('rejects garbled single-token names (blend caps at 0.7 when token Jaccard is 0)', () => {
-    // 0.7*jaroWinkler + 0.3*0 can never reach the 0.75 accept threshold,
-    // so any non-exact garble of a one-word name is rejected by design.
-    expect(matchText('Vanlsh', dict)).toBeNull();
+  it('resolves garbled single-token names on plain Jaro-Winkler', () => {
+    // Single-token pairs score on jaroWinkler alone: the 0.7/0.3 blend capped
+    // them at 0.7 (token Jaccard is 0 for any non-exact garble), which made
+    // every one-word name structurally unmatchable. Threshold unchanged: the
+    // raw JW must still clear ACCEPT_SCORE=0.75 and the margin rule.
+    expect(jaroWinkler('vanlsh', 'vanish')).toBeGreaterThan(0.9);
+    expect(matchText('Vanlsh', dict)?.id).toBe(idOf('Vanish'));
+    expect(matchText('Goredrlnk', dict)?.id).toBe(idOf('Goredrink'));
   });
 
   it('rejects garbage text', () => {
     expect(matchText('qqq zzz 777', dict)).toBeNull();
+    expect(matchText('qqq zzz', dict)).toBeNull();
+    // single-token garbage must not sneak through the plain-JW path either
+    expect(matchText('qqqqqq', dict)).toBeNull();
     expect(matchText('', dict)).toBeNull();
     expect(matchText('   ', dict)).toBeNull();
   });

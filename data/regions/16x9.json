@@ -12,7 +12,10 @@
     "instead of the augment name.",
     "Augment and anvil offers use the SAME three-card layout at the SAME coordinates —",
     "the old anvilName y=0.52 landed on blank card interior and never matched anything.",
-    "Card name centers: x = 604 / 959 / 1313 px (pitch 354.5px)."
+    "Card name centers: x = 604 / 959 / 1313 px (pitch 354.5px).",
+    "cardFrame/cardInterior are the offer-probe rects (packages/ocr/src/probe.ts):",
+    "frame = silver card top edge (280x6px at x=470/824/1178, y=184), interior = flat",
+    "card body (90x50px at x=560/914/1268, y=585). Same card geometry as the names."
   ],
   "regions": {
     "augmentName": [
@@ -25,8 +28,15 @@
       { "x": 0.4292, "y": 0.387, "w": 0.1406, "h": 0.028 },
       { "x": 0.6136, "y": 0.387, "w": 0.1406, "h": 0.028 }
     ],
-    "shopProbe": [
-      { "x": 0.46, "y": 0.88, "w": 0.08, "h": 0.03 }
+    "cardFrame": [
+      { "x": 0.2448, "y": 0.1704, "w": 0.1458, "h": 0.0056 },
+      { "x": 0.4292, "y": 0.1704, "w": 0.1458, "h": 0.0056 },
+      { "x": 0.6135, "y": 0.1704, "w": 0.1458, "h": 0.0056 }
+    ],
+    "cardInterior": [
+      { "x": 0.2917, "y": 0.5417, "w": 0.0469, "h": 0.0463 },
+      { "x": 0.476, "y": 0.5417, "w": 0.0469, "h": 0.0463 },
+      { "x": 0.6604, "y": 0.5417, "w": 0.0469, "h": 0.0463 }
     ],
     "roundBanner": [
       { "x": 0.435, "y": 0.0, "w": 0.13, "h": 0.03 }

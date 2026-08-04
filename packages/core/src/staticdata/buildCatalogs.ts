@@ -83,6 +83,18 @@ function stripMarkup(desc: string): string {
     .trim();
 }
 
+/**
+ * A few Arena exclusives ship a whole CDragon tooltip as their DDragon name:
+ * "<rarityLegendary>Fire at Will</rarityLegendary><br><subtitleLeft>...".
+ * Plain stripMarkup keeps the subtitle ("Fire at Will\n500 Silver Serpents"),
+ * whose searchName scores a margin-fragile ~0.76 against the OCR'd card title
+ * — so only the first <br>-delimited line survives.
+ */
+function cleanItemName(raw: string): string {
+  const firstLine = raw.split(/<br\s*\/?>/i, 1)[0] ?? raw;
+  return stripMarkup(firstLine);
+}
+
 function buildAugments(
   cdragonArena: unknown,
   curatedByApiName: Record<string, string[]>,
@@ -145,7 +157,7 @@ function buildItems(ddragonItems: unknown, extraTags: Record<string, string[]>):
     if (!isRecord(maps) || maps['30'] !== true) continue;
     const id = Number(key);
     if (!Number.isFinite(id)) continue;
-    const name = typeof value['name'] === 'string' ? value['name'] : '';
+    const name = typeof value['name'] === 'string' ? cleanItemName(value['name']) : '';
     const ddragonTags = Array.isArray(value['tags'])
       ? value['tags'].filter((t): t is string => typeof t === 'string')
       : [];

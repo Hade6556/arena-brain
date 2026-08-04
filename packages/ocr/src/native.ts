@@ -6,11 +6,17 @@
  * where those binaries actually exist. Import `@arena-brain/ocr` instead when
  * you only need matching or region presets.
  */
-export { preprocessForOcr } from './preprocess.js';
+export {
+  preprocessForOcr,
+  preprocessBanner,
+  preprocessRawForOcr,
+  preprocessBannerRaw,
+} from './preprocess.js';
 export { TesseractOcrEngine } from './ocrWorker.js';
 export {
   NodeScreenshotsCaptureSource,
   CallbackCaptureSource,
+  rawFrameToPng,
 } from './capture/nodeScreenshotsSource.js';
 export { dHash, hamming } from './iconHash.js';
 export { OfferScanner } from './scanner.js';

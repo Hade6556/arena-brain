@@ -60,6 +60,33 @@ describe('buildCatalogs on real raw data', () => {
     }
   });
 
+  it('keeps only the first line of markup-wrapped item names', () => {
+    // Three Arena exclusives ship a whole CDragon tooltip as their DDragon
+    // name; the subtitle line must not leak into name/searchName.
+    const built = buildCatalogs({
+      patch,
+      ddragonItems: {
+        data: {
+          '447122': {
+            name: '<rarityLegendary>Fire at Will</rarityLegendary><br><subtitleLeft><silver>500 Silver Serpents</silver></subtitleLeft>',
+            maps: { '30': true },
+            gold: { total: 0 },
+            tags: [],
+          },
+        },
+      },
+      ddragonChampions: { data: {} },
+      cdragonArena: { augments: [] },
+    });
+    const item = built.items.find((i) => i.id === 447122);
+    expect(item?.name).toBe('Fire at Will');
+    expect(item?.searchName).toBe('fire at will');
+    // and no real item may carry markup or a second line in its name
+    for (const i of catalogs.items) {
+      expect(i.name).not.toMatch(/<[^>]*>|\n/);
+    }
+  });
+
   it('normalizes every searchName (no uppercase or punctuation)', () => {
     const names = [
       ...catalogs.augments.map((a) => a.searchName),

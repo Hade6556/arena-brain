@@ -78,13 +78,20 @@ export function matchText(rawOcrText: string, dict: DictEntry[]): MatchResult | 
   const query = normalizeSearchName(rawOcrText);
   if (query.length === 0 || dict.length === 0) return null;
 
+  // tokenSetScore is degenerate for single-token pairs (1 on exact match, else
+  // 0), so the blend capped any garbled one-word name at 0.70 — below
+  // ACCEPT_SCORE. ~48/225 augments and ~49/232 items are one word; when both
+  // sides are single-token, plain Jaro-Winkler is the whole score instead.
+  const querySingleToken = !query.includes(' ');
   let best: DictEntry | null = null;
   let bestScore = -1;
   let secondScore = -1;
   for (const entry of dict) {
+    const jw = jaroWinkler(query, entry.searchName);
     const score =
-      JW_WEIGHT * jaroWinkler(query, entry.searchName) +
-      TOKEN_WEIGHT * tokenSetScore(query, entry.searchName);
+      querySingleToken && !entry.searchName.includes(' ')
+        ? jw
+        : JW_WEIGHT * jw + TOKEN_WEIGHT * tokenSetScore(query, entry.searchName);
     if (score > bestScore) {
       secondScore = bestScore;
       bestScore = score;

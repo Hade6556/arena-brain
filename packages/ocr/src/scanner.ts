@@ -1,19 +1,21 @@
 import type {
-  CaptureSource,
   Clock,
   DetectedOffer,
+  FrameSource,
   OcrEngine,
   OfferKind,
   OfferSlot,
+  RawFrame,
   RegionPreset,
   WindowBounds,
 } from '@arena-brain/shared';
 import { matchText } from './matcher.js';
 import type { DictEntry, MatchResult } from './matcher.js';
-import { preprocessBanner, preprocessForOcr } from './preprocess.js';
+import { preprocessBannerRaw, preprocessRawForOcr } from './preprocess.js';
+import { cropRaw } from './rawImage.js';
 
 export interface ScannerDeps {
-  capture: CaptureSource;
+  capture: FrameSource;
   ocr: OcrEngine;
   clock: Clock;
   augmentDict: DictEntry[];
@@ -27,12 +29,16 @@ export interface ScannerDeps {
   preset: RegionPreset;
 }
 
-interface PassResult {
-  slots: OfferSlot[];
-  matchedCount: number;
+interface SlotRead {
+  slot: number;
+  rawText: string;
 }
 
-const AUTO_RETRY_MIN_MATCHES = 2;
+interface DictPass {
+  kind: OfferKind;
+  matches: Array<MatchResult | null>;
+  matchedCount: number;
+}
 
 export class OfferScanner {
   private lastKey: string | null = null;
@@ -45,46 +51,87 @@ export class OfferScanner {
     windowBounds: WindowBounds,
     hint: 'augment' | 'item' | 'auto',
   ): Promise<DetectedOffer | null> {
-    let kind: OfferKind;
-    let pass: PassResult;
+    const frame = await this.deps.capture.captureFrame(windowBounds);
+    return this.scanFrame(frame, hint);
+  }
 
-    if (hint === 'item') {
-      pass = await this.scanRegions('anvilName', this.deps.itemDict, windowBounds);
-      kind = 'legendary-anvil';
-      const shardPass = await this.scanShards(windowBounds);
-      if (shardPass !== null && shardPass.matchedCount > pass.matchedCount) {
-        pass = shardPass;
-        kind = 'stat-anvil';
-      }
-    } else {
-      pass = await this.scanRegions('augmentName', this.deps.augmentDict, windowBounds);
-      kind = 'augment';
-      if (hint === 'auto' && pass.matchedCount < AUTO_RETRY_MIN_MATCHES) {
-        const itemPass = await this.scanRegions('anvilName', this.deps.itemDict, windowBounds);
-        if (itemPass.matchedCount > pass.matchedCount) {
-          pass = itemPass;
-          kind = 'legendary-anvil';
+  /**
+   * Recognize an offer from an already-captured frame (e.g. the probe tick's).
+   * Augment, item, and Stat Anvil offers share ONE three-card layout at
+   * identical coordinates, so each card name is captured and OCR'd exactly
+   * once and the SAME text is matched against every dictionary — the previous
+   * pass-per-dictionary structure re-captured and re-OCR'd identical pixels up
+   * to three times just to swap the dictionary.
+   */
+  async scanFrame(
+    frame: RawFrame,
+    hint: 'augment' | 'item' | 'auto',
+  ): Promise<DetectedOffer | null> {
+    const regions =
+      this.deps.preset.regions['augmentName'] ?? this.deps.preset.regions['anvilName'] ?? [];
+
+    const preprocessed: Array<Buffer | null> = await Promise.all(
+      regions.map(async (region) => {
+        try {
+          return await preprocessRawForOcr(cropRaw(frame, region));
+        } catch {
+          // one bad slot (crop/decode failure) must not kill the scan
+          return null;
         }
-        /*
-         * Shards last: a Stat Anvil renders in the same three-card layout as an
-         * augment, so the augment and item passes both read the right text and
-         * simply fail to match it. Whichever dict recognises more slots wins.
-         */
-        const shardPass = await this.scanShards(windowBounds);
-        if (shardPass !== null && shardPass.matchedCount > pass.matchedCount) {
-          pass = shardPass;
-          kind = 'stat-anvil';
+      }),
+    );
+
+    // recognizeLine calls are ISSUED in slot order (the map callbacks run
+    // synchronously) so a single-worker engine processes slots deterministically
+    // while a multi-worker scheduler still runs them in parallel.
+    const reads: SlotRead[] = await Promise.all(
+      preprocessed.map(async (pre, i) => {
+        if (pre === null) return { slot: i, rawText: '' };
+        try {
+          const { text } = await this.deps.ocr.recognizeLine(pre);
+          return { slot: i, rawText: text };
+        } catch {
+          return { slot: i, rawText: '' };
         }
+      }),
+    );
+
+    const passes: DictPass[] = [];
+    if (hint !== 'item') {
+      passes.push(runDict('augment', this.deps.augmentDict, reads));
+    }
+    if (hint !== 'augment') {
+      passes.push(runDict('legendary-anvil', this.deps.itemDict, reads));
+      const shardDict = this.deps.shardDict;
+      if (shardDict !== undefined && shardDict.length > 0) {
+        passes.push(runDict('stat-anvil', shardDict, reads));
       }
     }
 
-    if (pass.matchedCount === 0) {
+    // Whichever dict recognises more slots wins; strict > keeps the earlier
+    // pass on ties (augment > item > shard, matching the old pass order).
+    let best = passes[0];
+    for (const pass of passes.slice(1)) {
+      if (best === undefined || pass.matchedCount > best.matchedCount) best = pass;
+    }
+    if (best === undefined || best.matchedCount === 0) {
       this.lastKey = null;
       this.frames = 0;
       return null;
     }
 
-    const key = `${kind}:${pass.slots.map((s) => s.matchedId ?? -1).join(',')}`;
+    const slots: OfferSlot[] = reads.map((read, i) => {
+      const match = best.matches[i] ?? null;
+      return {
+        slot: read.slot,
+        rawText: read.rawText,
+        matchedId: match?.id,
+        matchedName: match?.name,
+        confidence: match !== null ? match.score : 0,
+      };
+    });
+
+    const key = `${best.kind}:${slots.map((s) => s.matchedId ?? -1).join(',')}`;
     if (key === this.lastKey) {
       this.frames += 1;
     } else {
@@ -94,8 +141,8 @@ export class OfferScanner {
     }
 
     return {
-      kind,
-      slots: pass.slots,
+      kind: best.kind,
+      slots,
       frames: this.frames,
       firstSeenAt: this.firstSeenAt,
     };
@@ -109,6 +156,12 @@ export class OfferScanner {
    * and stray ~500g deltas reset the old tracker to round 1).
    */
   async scanRoundBanner(windowBounds: WindowBounds): Promise<number | null> {
+    const frame = await this.deps.capture.captureFrame(windowBounds);
+    return this.scanRoundBannerFrame(frame);
+  }
+
+  /** Banner read from an already-captured frame — no extra screen grab. */
+  async scanRoundBannerFrame(frame: RawFrame): Promise<number | null> {
     const region = (this.deps.preset.regions['roundBanner'] ?? [])[0];
     if (region === undefined) return null;
     // The ~14px banner text sits at tesseract's limit and its exact vertical
@@ -118,8 +171,7 @@ export class OfferScanner {
     const attempts = [region, { ...region, h: region.h + 0.002 }];
     for (const attempt of attempts) {
       try {
-        const png = await this.deps.capture.captureRegion(attempt, windowBounds);
-        const processed = await preprocessBanner(png);
+        const processed = await preprocessBannerRaw(cropRaw(frame, attempt));
         const { text } = await this.deps.ocr.recognizeLine(processed);
         // Negative lookahead: a digit-run followed by letter noise is a
         // truncated/garbled read ("ROUND 11" half-rendered as "ROUND 1l") —
@@ -134,51 +186,13 @@ export class OfferScanner {
     }
     return null;
   }
+}
 
-  /**
-   * Shards share the augment card layout, so they are read from the augment
-   * regions and only the dictionary differs. Returns null when no shard dict
-   * was supplied.
-   */
-  private async scanShards(windowBounds: WindowBounds): Promise<PassResult | null> {
-    const dict = this.deps.shardDict;
-    if (dict === undefined || dict.length === 0) return null;
-    return this.scanRegions('augmentName', dict, windowBounds);
-  }
-
-  private async scanRegions(
-    regionKey: string,
-    dict: DictEntry[],
-    windowBounds: WindowBounds,
-  ): Promise<PassResult> {
-    const regions = this.deps.preset.regions[regionKey] ?? [];
-    const slots: OfferSlot[] = [];
-    let matchedCount = 0;
-
-    for (let i = 0; i < regions.length; i++) {
-      const region = regions[i];
-      if (region === undefined) continue;
-      let rawText = '';
-      let match: MatchResult | null = null;
-      try {
-        const png = await this.deps.capture.captureRegion(region, windowBounds);
-        const pre = await preprocessForOcr(png);
-        const { text } = await this.deps.ocr.recognizeLine(pre);
-        rawText = text;
-        match = matchText(rawText, dict);
-      } catch {
-        // one bad slot (capture/decode/ocr failure) must not kill the scan
-      }
-      if (match !== null) matchedCount++;
-      slots.push({
-        slot: i,
-        rawText,
-        matchedId: match?.id,
-        matchedName: match?.name,
-        confidence: match !== null ? match.score : 0,
-      });
-    }
-
-    return { slots, matchedCount };
-  }
+function runDict(kind: OfferKind, dict: DictEntry[], reads: SlotRead[]): DictPass {
+  const matches = reads.map((read) => matchText(read.rawText, dict));
+  return {
+    kind,
+    matches,
+    matchedCount: matches.filter((m) => m !== null).length,
+  };
 }
