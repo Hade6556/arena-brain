@@ -1,0 +1,33 @@
+{
+  "name": "arena-brain",
+  "private": true,
+  "version": "0.2.1",
+  "description": "League of Legends Arena (3x6) live helper overlay — official local APIs + screen OCR, no injection.",
+  "engines": {
+    "node": ">=22"
+  },
+  "packageManager": "pnpm@10.33.2",
+  "scripts": {
+    "typecheck": "pnpm -r --no-bail typecheck",
+    "test": "pnpm -r --no-bail test",
+    "dev:overlay": "pnpm --filter @arena-brain/overlay dev",
+    "dev:replay": "pnpm --filter @arena-brain/replay-server start",
+    "fetch-static": "pnpm --filter @arena-brain/fetch-static start"
+  },
+  "pnpm": {
+    "supportedArchitectures": {
+      "os": ["current", "win32"],
+      "cpu": ["current", "x64"]
+    },
+    "onlyBuiltDependencies": [
+      "electron",
+      "esbuild",
+      "sharp",
+      "node-screenshots",
+      "tesseract.js"
+    ]
+  },
+  "devDependencies": {
+    "typescript": "~5.9.3"
+  }
+}

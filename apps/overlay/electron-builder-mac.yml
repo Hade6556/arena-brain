@@ -1,0 +1,53 @@
+# macOS (arm64, unsigned, --dir only) package built on the dev machine.
+#
+# This target is NOT a shipping platform — Windows is. It exists so
+# scripts/release-gate.ts can launch the real packaged binary locally and prove
+# the app boots, logs, polls the replay server and serves phone mode before a
+# Windows build is handed to a human. Everything except the platform block is
+# kept identical to electron-builder.yml on purpose.
+#
+# release-staging/ is produced by scripts/stage-mac.ts (run via package:mac-dir)
+# and contains the electron-vite output plus HOST-platform native node_modules.
+appId: com.arenabrain.overlay
+productName: ArenaBrain
+# Hardcoded to the exact version installed at the repo root (node_modules/electron).
+# electron-builder cannot read it from release-staging/package.json (no devDeps there).
+electronVersion: 43.2.0
+directories:
+  app: release-staging
+  output: release
+files:
+  - out/**
+  - package.json
+asar: true
+asarUnpack:
+  - '**/node_modules/sharp/**'
+  - '**/node_modules/@img/**'
+  - '**/node_modules/node-screenshots*/**'
+  - '**/node_modules/tesseract.js/**'
+  - '**/node_modules/tesseract.js-core/**'
+extraResources:
+  - from: ../../data/snapshots
+    to: data/snapshots
+  - from: ../../data/regions
+    to: data/regions
+  - from: release-staging/tessdata
+    to: tessdata
+  # Tray icon — kept identical to electron-builder.yml so the release gate
+  # exercises the same <resources>/build/tray.png lookup the Windows build uses.
+  - from: build
+    to: build
+# Native deps are pre-installed for the host platform by stage-mac.ts; never rebuild.
+npmRebuild: false
+nodeGypRebuild: false
+buildDependenciesFromSource: false
+forceCodeSigning: false
+mac:
+  target:
+    - target: dir
+      arch:
+        - arm64
+  # unsigned local gate build: no cert, no notarization, no hardened runtime
+  identity: null
+  hardenedRuntime: false
+  gatekeeperAssess: false

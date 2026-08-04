@@ -1,0 +1,22 @@
+{
+  "name": "@arena-brain/fetch-static",
+  "version": "0.2.1",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "start": "tsx src/index.ts"
+  },
+  "dependencies": {
+    "@arena-brain/core": "workspace:*",
+    "@arena-brain/shared": "workspace:*",
+    "yaml": "^2.9.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.1.2",
+    "tsx": "^4.23.5",
+    "typescript": "~5.9.3",
+    "vitest": "^4.1.10"
+  }
+}

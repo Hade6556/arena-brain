@@ -1,0 +1,41 @@
+# Curated Arena item effect tags (numeric ddragon item id -> tags).
+# Names from data/raw/ddragon-item.json, patch 16.15.1 (Arena / map 30 item set).
+# Vocabulary: same as data/tags/augments.yaml, plus `consumable` for Juices.
+items:
+  2142: [consumable, ad, ap]  # Juice of Power
+  2143: [consumable, health]  # Juice of Vitality
+  2144: [consumable]  # Juice of Haste
+  2161: [consumable, ad, ap]  # Bandle Juice of Power
+  2162: [consumable, health]  # Bandle Juice of Vitality
+  2163: [consumable]  # Bandle Juice of Haste
+  222141: [consumable]  # Cappa Juice
+  222502: [armor, health, sustain, tank]  # Unending Despair
+  222504: [mr, health, shield, tank]  # Kaenic Rookern
+  223005: [movement]  # Ghostcrawlers
+  223006: [attackspeed, movement]  # Berserker's Greaves
+  223008: [sustain, movement]  # Gluttonous Greaves
+  223009: [movement, tenacity]  # Boots of Swiftness
+  223011: [antiheal, ap]  # Chemtech Putrifier
+  223020: [magicpen, movement]  # Sorcerer's Shoes
+  223026: [armor, ad]  # Guardian Angel
+  223033: [antiheal, ad, armorpen]  # Mortal Reminder
+  223047: [armor, movement]  # Plated Steelcaps
+  223065: [mr, health, heal, sustain, tank]  # Spirit Visage
+  223068: [armor, health, burn, tank]  # Sunfire Aegis
+  223075: [antiheal, armor, health, tank]  # Thornmail
+  223091: [mr, attackspeed, onhit]  # Wit's End
+  223102: [mr, ap, spellshield]  # Banshee's Veil
+  223110: [armor, tank]  # Frozen Heart
+  223111: [mr, tenacity, movement]  # Mercury's Treads
+  223143: [armor, health, cc, tank]  # Randuin's Omen
+  223156: [mr, ad, shield, sustain]  # Maw of Malmortius
+  223157: [armor, ap]  # Zhonya's Hourglass
+  223158: [movement]  # Ionian Boots of Lucidity
+  223165: [antiheal, ap, health]  # Morellonomicon
+  223742: [armor, health, movement, tank]  # Dead Man's Plate
+  224401: [mr, health, movement, tank]  # Force of Nature
+  226609: [antiheal, ad, health]  # Chempunk Chainsword
+  226664: [mr, health, burn, tank]  # Hollow Radiance
+  226665: [armor, mr, health, tank]  # Jak'Sho, The Protean
+  228020: [mr, health, magicpen, tank]  # Abyssal Mask
+  443193: [armor, mr, shield, tank]  # Gargoyle Stoneplate

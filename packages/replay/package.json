@@ -1,0 +1,20 @@
+{
+  "name": "@arena-brain/replay",
+  "version": "0.2.1",
+  "private": true,
+  "type": "module",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@arena-brain/shared": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^26.1.2",
+    "typescript": "~5.9.3",
+    "vitest": "^4.1.10"
+  }
+}

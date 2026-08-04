@@ -1,0 +1,80 @@
+# Windows x64 package built cross-platform (macOS host) from the staged app dir.
+# release-staging/ is produced by scripts/stage-win.ts (run via package:win) and
+# contains the electron-vite output plus win32-x64 native node_modules.
+# macOS is a dev-only platform (pnpm dev); there is deliberately no mac target.
+appId: com.arenabrain.overlay
+productName: ArenaBrain
+# Hardcoded to the exact version installed at the repo root (node_modules/electron).
+# electron-builder cannot read it from release-staging/package.json (no devDeps there).
+electronVersion: 43.2.0
+directories:
+  app: release-staging
+  output: release
+files:
+  - out/**
+  - package.json
+asar: true
+asarUnpack:
+  - '**/node_modules/sharp/**'
+  - '**/node_modules/@img/**'
+  - '**/node_modules/node-screenshots*/**'
+  - '**/node_modules/tesseract.js/**'
+  - '**/node_modules/tesseract.js-core/**'
+extraResources:
+  - from: ../../data/snapshots
+    to: data/snapshots
+  - from: ../../data/regions
+    to: data/regions
+  - from: release-staging/tessdata
+    to: tessdata
+  # Tray icon. src/main/tray.ts resolves this as <resources>/build/tray.png when
+  # packaged. Without it Tray creation fails and the app loses its ONLY quit
+  # affordance (the overlay is frameless + skipTaskbar), which is precisely how
+  # a running ArenaBrain.exe ended up blocking the installer.
+  - from: build
+    to: build
+# Native deps are pre-installed for win32-x64 by stage-win.ts; never rebuild on the mac host.
+npmRebuild: false
+nodeGypRebuild: false
+buildDependenciesFromSource: false
+forceCodeSigning: false
+win:
+  target:
+    - target: nsis
+      arch:
+        - x64
+    - target: portable
+      arch:
+        - x64
+# "ArenaBrain cannot be closed" — what actually causes it, verified against the
+# installed app-builder-lib@26.15.3 templates (NOT guessed):
+#
+#   templates/nsis/installSection.nsh:33/36  -> CHECK_APP_RUNNING
+#   templates/nsis/include/allowOnlyOneInstallerInstance.nsh:105-164 -> _CHECK_APP_RUNNING
+#   templates/nsis/messages.yml:83  appCannotBeClosed:
+#     "${PRODUCT_NAME} cannot be closed. \nPlease close it manually and click Retry to continue."
+#
+# There is NO "kill the running app" option to turn on. electron-builder 26
+# ALWAYS terminates a running instance, unconditionally: _CHECK_APP_RUNNING does
+# a graceful Stop-Process/taskkill (line 127), then a FORCED one (line 141,
+# `KILL_PROCESS ... 1`), retries the whole round, and only shows
+# appCannotBeClosed once BOTH kills have failed twice (`${if} $R1 > 1`, line
+# 155). The NsisOptions schema (app-builder-lib/scheme.json, additionalProperties
+# false, 42 keys) contains nothing like killAppOnInstall/closeApplications — any
+# such key would be a hard build failure.
+#
+# So the installer failure was NOT a missing installer option: it was the
+# tray-less zombie. The real fix ships in src/main/{tray,index}.ts — a tray with
+# a Quit item, an in-app Quit button, and a 3s force-exit net so the process can
+# always die. The options below are the supported hardening around it:
+# allowElevation lets the assisted installer relaunch elevated (line 153-154 of
+# the template notes an elevated app is what an unelevated installer cannot
+# kill), and deleteAppDataOnUninstall stays false so upgrades keep user settings.
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+  allowElevation: true
+  deleteAppDataOnUninstall: false
+  artifactName: ArenaBrain-Setup-${version}.exe
+portable:
+  artifactName: ArenaBrain-Portable-${version}.exe

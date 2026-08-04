@@ -1,0 +1,182 @@
+import sharp from 'sharp';
+import { beforeEach, describe, expect, it } from 'vitest';
+import type { Clock, OcrEngine, WindowBounds } from '@arena-brain/shared';
+import { CallbackCaptureSource } from '../src/capture/nodeScreenshotsSource.js';
+import type { DictEntry } from '../src/matcher.js';
+import { DEFAULT_16X9_PRESET } from '../src/regions.js';
+import { OfferScanner } from '../src/scanner.js';
+import type { ScannerDeps } from '../src/scanner.js';
+import { loadAugmentDict } from './fixtures.js';
+
+const FRAME_W = 1920;
+const FRAME_H = 1080;
+const bounds: WindowBounds = { x: 0, y: 0, width: FRAME_W, height: FRAME_H };
+
+async function composeFrame(names: readonly string[]): Promise<Buffer> {
+  const regions = DEFAULT_16X9_PRESET.regions.augmentName ?? [];
+  const composites: Array<{ input: Buffer; left: number; top: number }> = [];
+  for (let i = 0; i < regions.length; i++) {
+    const r = regions[i];
+    const name = names[i];
+    if (!r || name === undefined) continue;
+    const w = Math.round(r.w * FRAME_W);
+    const h = Math.round(r.h * FRAME_H);
+    const svg =
+      `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}">` +
+      `<rect width="${w}" height="${h}" fill="#1a1a2e"/>` +
+      `<text x="4" y="${Math.round(h * 0.75)}" font-family="sans-serif" ` +
+      `font-size="18" fill="#ffffff">${name.replace(/&/g, '&amp;')}</text></svg>`;
+    composites.push({
+      input: await sharp(Buffer.from(svg)).png().toBuffer(),
+      left: Math.round(r.x * FRAME_W),
+      top: Math.round(r.y * FRAME_H),
+    });
+  }
+  return sharp({
+    create: { width: FRAME_W, height: FRAME_H, channels: 3, background: '#101020' },
+  })
+    .composite(composites)
+    .png()
+    .toBuffer();
+}
+
+/** Returns the drawn strings in slot order, cycling per recognizeLine call. */
+class StubOcr implements OcrEngine {
+  calls = 0;
+  constructor(public texts: string[]) {}
+  async recognizeLine(_png: Buffer): Promise<{ text: string; confidence: number }> {
+    const text = this.texts[this.calls % this.texts.length] ?? '';
+    this.calls++;
+    return { text, confidence: 0.92 };
+  }
+  async dispose(): Promise<void> {}
+}
+
+class FakeClock implements Clock {
+  t = 1_000;
+  now(): number {
+    return this.t;
+  }
+}
+
+const augmentDict = loadAugmentDict();
+const itemDict: DictEntry[] = [
+  { id: 3031, name: 'Infinity Edge', searchName: 'infinity edge' },
+  { id: 3072, name: 'Bloodthirster', searchName: 'bloodthirster' },
+  { id: 3089, name: "Rabadon's Deathcap", searchName: 'rabadon s deathcap' },
+];
+
+const NAMES_A = ['Warmup Routine', 'Vanish', 'Cerberus'] as const;
+const NAMES_B = ['Feel the Burn', 'Heavy Hitter', 'Dark Blessing'] as const;
+
+function idOf(name: string): number {
+  const entry = augmentDict.find((e) => e.name === name);
+  if (!entry) throw new Error(`fixture augment missing: ${name}`);
+  return entry.id;
+}
+
+describe('CallbackCaptureSource', () => {
+  it('crops the frame to the fractional region', async () => {
+    const frame = await composeFrame(NAMES_A);
+    const source = new CallbackCaptureSource(async () => ({ png: frame, bounds }));
+    const region = DEFAULT_16X9_PRESET.regions.augmentName?.[0];
+    expect(region).toBeDefined();
+    const crop = await source.captureRegion(region!, bounds);
+    const meta = await sharp(crop).metadata();
+    expect(meta.width).toBe(Math.round(0.13 * FRAME_W));
+    expect(meta.height).toBe(Math.round(0.035 * FRAME_H));
+  });
+});
+
+describe('OfferScanner', () => {
+  let frame: Buffer;
+  let stub: StubOcr;
+  let clock: FakeClock;
+  let scanner: OfferScanner;
+
+  beforeEach(async () => {
+    frame = await composeFrame(NAMES_A);
+    stub = new StubOcr([...NAMES_A]);
+    clock = new FakeClock();
+    const deps: ScannerDeps = {
+      capture: new CallbackCaptureSource(async () => ({ png: frame, bounds })),
+      ocr: stub,
+      clock,
+      augmentDict,
+      itemDict,
+      preset: DEFAULT_16X9_PRESET,
+    };
+    scanner = new OfferScanner(deps);
+  });
+
+  it('detects a 3-slot augment offer', async () => {
+    const offer = await scanner.scanOnce(bounds, 'augment');
+    expect(offer).not.toBeNull();
+    expect(offer?.kind).toBe('augment');
+    expect(offer?.slots).toHaveLength(3);
+    expect(offer?.slots.map((s) => s.matchedId)).toEqual(NAMES_A.map(idOf));
+    expect(offer?.slots.map((s) => s.matchedName)).toEqual([...NAMES_A]);
+    expect(offer?.slots.every((s) => s.confidence >= 0.75)).toBe(true);
+    expect(offer?.frames).toBe(1);
+    expect(offer?.firstSeenAt).toBe(1_000);
+    expect(stub.calls).toBe(3);
+  });
+
+  it('increments frames on identical consecutive scans, keeping firstSeenAt', async () => {
+    await scanner.scanOnce(bounds, 'augment');
+    clock.t = 1_250;
+    const second = await scanner.scanOnce(bounds, 'augment');
+    expect(second?.frames).toBe(2);
+    expect(second?.firstSeenAt).toBe(1_000);
+  });
+
+  it('resets the streak when the matched set changes', async () => {
+    await scanner.scanOnce(bounds, 'augment');
+    clock.t = 1_250;
+    await scanner.scanOnce(bounds, 'augment');
+
+    frame = await composeFrame(NAMES_B);
+    stub.texts = [...NAMES_B];
+    clock.t = 5_000;
+    const changed = await scanner.scanOnce(bounds, 'augment');
+    expect(changed?.frames).toBe(1);
+    expect(changed?.firstSeenAt).toBe(5_000);
+    expect(changed?.slots.map((s) => s.matchedId)).toEqual(NAMES_B.map(idOf));
+  });
+
+  it('returns null and resets the streak when nothing matches', async () => {
+    await scanner.scanOnce(bounds, 'augment');
+    stub.texts = ['zzz qqq', 'jjj kkk', 'vvv www'];
+    expect(await scanner.scanOnce(bounds, 'augment')).toBeNull();
+
+    stub.texts = [...NAMES_A];
+    clock.t = 9_000;
+    const again = await scanner.scanOnce(bounds, 'augment');
+    expect(again?.frames).toBe(1);
+    expect(again?.firstSeenAt).toBe(9_000);
+  });
+
+  it('auto hint falls through to the item dict on anvil offers', async () => {
+    stub.texts = itemDict.map((e) => e.name);
+    const offer = await scanner.scanOnce(bounds, 'auto');
+    expect(offer).not.toBeNull();
+    expect(offer?.kind).toBe('legendary-anvil');
+    expect(offer?.slots.map((s) => s.matchedId)).toEqual(itemDict.map((e) => e.id));
+    // first pass over augment regions + retry over anvil regions
+    expect(stub.calls).toBe(6);
+  });
+
+  it('auto hint keeps augment kind when augments match', async () => {
+    const offer = await scanner.scanOnce(bounds, 'auto');
+    expect(offer?.kind).toBe('augment');
+    expect(stub.calls).toBe(3);
+  });
+
+  it('item hint scans anvil regions with the item dict', async () => {
+    stub.texts = itemDict.map((e) => e.name);
+    const offer = await scanner.scanOnce(bounds, 'item');
+    expect(offer?.kind).toBe('legendary-anvil');
+    expect(offer?.slots).toHaveLength(3);
+    expect(stub.calls).toBe(3);
+  });
+});

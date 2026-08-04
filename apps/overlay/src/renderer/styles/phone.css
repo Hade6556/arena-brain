@@ -1,0 +1,201 @@
+/**
+ * Phone mode skin. Loaded AFTER overlay.css so these rules win.
+ *
+ * The overlay stylesheet is built for a transparent, click-through, deliberately
+ * dim window floating over the game. On a phone none of that applies: the page
+ * is the whole app, so it gets a solid background, full opacity in every phase,
+ * and type big enough to read at arm's length mid-fight.
+ */
+
+html,
+body {
+  background: #05070d;
+  color: #e8ecf3;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  -webkit-text-size-adjust: 100%;
+  user-select: none;
+}
+
+.phone-root {
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: #05070d;
+  font-size: 16px;
+  line-height: 1.45;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
+    env(safe-area-inset-left);
+}
+
+/* --- Connection strip ------------------------------------------------------ */
+
+.phone-conn {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.3px;
+  background: #0b0f18;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.phone-conn-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #5c6672;
+  flex: 0 0 auto;
+}
+
+.phone-conn-live .phone-conn-dot {
+  background: #3ddc84;
+}
+
+.phone-conn-connecting .phone-conn-dot {
+  background: #4cc9f0;
+  animation: phone-pulse 1s ease-in-out infinite;
+}
+
+.phone-conn-reconnecting .phone-conn-dot {
+  background: #ffb43a;
+  animation: phone-pulse 1s ease-in-out infinite;
+}
+
+.phone-conn-reconnecting .phone-conn-label {
+  color: #ffb43a;
+}
+
+.phone-conn-brand {
+  margin-left: auto;
+  color: #5c6672;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+@keyframes phone-pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+/* --- Neutralise the overlay's window-specific behaviour -------------------- */
+
+/* Phase dimming exists so the overlay stays out of the way during a fight.
+   The phone is a second screen — it must never dim, whatever the phase is. */
+.phone-root .overlay-root,
+.phone-root .overlay-root.phase-unknown,
+.phone-root .overlay-root.phase-shop,
+.phone-root .overlay-root.phase-combat {
+  opacity: 1 !important;
+  height: auto;
+  min-height: 0;
+  pointer-events: auto;
+  text-shadow: none;
+  gap: 12px;
+  padding: 12px 12px calc(24px + env(safe-area-inset-bottom));
+}
+
+.phone-root .hover-zone {
+  pointer-events: auto;
+}
+
+/* --- Touch-readable type ---------------------------------------------------- */
+
+.phone-root .panel {
+  background: rgba(18, 22, 34, 0.96);
+  border-radius: 12px;
+  padding: 14px 16px;
+}
+
+.phone-root .status-strip {
+  font-size: 15px;
+  padding: 12px 14px;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.phone-root .status-patch,
+.phone-root .status-me {
+  font-size: 13px;
+}
+
+.phone-root .round-chip {
+  font-size: 13px;
+  padding: 3px 12px;
+}
+
+.phone-root .dot {
+  width: 12px;
+  height: 12px;
+}
+
+.phone-root .intel-split {
+  height: 12px;
+  border-radius: 6px;
+}
+
+.phone-root .intel-split-labels,
+.phone-root .pip-label,
+.phone-root .intel-threats,
+.phone-root .card-stats,
+.phone-root .card-reasons,
+.phone-root .gold-reasons,
+.phone-root .gold-alt-detail,
+.phone-root .gold-projection {
+  font-size: 14px;
+}
+
+.phone-root .intel-summary {
+  font-size: 15px;
+}
+
+.phone-root .pip {
+  width: 10px;
+  height: 10px;
+}
+
+.phone-root .offer-kind,
+.phone-root .gold-primary-title {
+  font-size: 17px;
+}
+
+.phone-root .offer-rarity,
+.phone-root .badge {
+  font-size: 12px;
+  padding: 3px 10px;
+}
+
+.phone-root .card {
+  padding: 12px 0;
+}
+
+.phone-root .card-tier {
+  font-size: 34px;
+  width: 42px;
+}
+
+.phone-root .card-name,
+.phone-root .gold-alt-title,
+.phone-root .gold-primary-detail {
+  font-size: 16px;
+}
+
+.phone-root .score-bar {
+  height: 6px;
+}
+
+.phone-root .toast {
+  font-size: 15px;
+  padding: 12px 14px;
+}
+
+.phone-root .toasts {
+  margin-top: 12px;
+}

@@ -1,0 +1,6 @@
+{
+  "prior": 0.55,
+  "context": 0.35,
+  "synergy": 0.1,
+  "shrinkageK": 200
+}

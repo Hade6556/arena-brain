@@ -1,0 +1,534 @@
+:root {
+  --panel-bg: rgba(10, 12, 20, 0.82);
+  --panel-border: rgba(255, 255, 255, 0.14);
+  --panel-radius: 8px;
+  --text: #e8ecf3;
+  --text-dim: #9aa5b1;
+  --tier-s: #ffb43a;
+  --tier-a: #4cc9f0;
+  --tier-b: #9aa5b1;
+  --tier-c: #5c6672;
+  --ap: #7f6bff;
+  --ad: #ff8a4c;
+  --font: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  background: transparent;
+  font-family: var(--font);
+  color: var(--text);
+  overflow: hidden;
+  user-select: none;
+}
+
+.overlay-root {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  height: 100vh;
+  pointer-events: none;
+  transition: opacity 250ms ease;
+  opacity: 1;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
+}
+
+/*
+ * v0.1 shipped `.phase-combat { opacity: .15 }` as the ONLY phase rule. The
+ * phase machine latched COMBAT on the first death, so the whole overlay sat at
+ * 15% opacity for the rest of the game and the user saw nothing. Never let a
+ * phase make the overlay effectively invisible again: 0.55 is the floor.
+ */
+.overlay-root.phase-combat,
+.overlay-root.phase-unknown {
+  opacity: 0.55;
+}
+
+.overlay-root.phase-shop {
+  opacity: 1;
+}
+
+/* shop is the moment that matters — make the panels announce themselves */
+.overlay-root.phase-shop .panel {
+  border-color: rgba(255, 180, 58, 0.7);
+  box-shadow:
+    0 0 0 1px rgba(255, 180, 58, 0.18),
+    0 0 16px rgba(255, 180, 58, 0.16);
+}
+
+.hover-zone {
+  pointer-events: auto;
+}
+
+/*
+ * Hover paints a highlight and NOTHING else. It must never make the window
+ * interactive — that swallowed the cursor and killed League's edge-scroll.
+ */
+.hover-zone-hot > .panel {
+  border-color: rgba(255, 255, 255, 0.32);
+}
+
+.hover-zone-interactive {
+  pointer-events: auto;
+}
+
+.panel {
+  background: var(--panel-bg);
+  border: 1px solid var(--panel-border);
+  border-radius: var(--panel-radius);
+  padding: 10px 12px;
+}
+
+/* --- Status strip --------------------------------------------------------- */
+
+.status-strip {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 13px;
+  padding: 7px 10px;
+}
+
+/*
+ * Text chips, not 8px dots. At 1080p a coloured dot is unreadable — the field
+ * tester concluded the app was doing nothing at all.
+ */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  flex: 0 0 auto;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+  line-height: 1.35;
+  padding: 2px 8px;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--text);
+  white-space: nowrap;
+  text-shadow: none;
+}
+
+.chip-live-live {
+  background: #127a45;
+  border-color: #3ddc84;
+  color: #eafff3;
+}
+
+.chip-live-waiting {
+  background: #3a4150;
+  border-color: #6d7686;
+  color: #dfe5ee;
+}
+
+.chip-live-wrong-mode {
+  background: #8a5b10;
+  border-color: var(--tier-s);
+  color: #fff6e4;
+}
+
+.chip-phase-shop {
+  background: #8a5b10;
+  border-color: var(--tier-s);
+  color: #fff6e4;
+}
+
+.chip-phase-combat {
+  background: #7a2440;
+  border-color: #ff6b8a;
+  color: #ffe9ee;
+}
+
+.chip-phase-unknown {
+  background: #2b303b;
+  border-color: #4a5261;
+  color: var(--text-dim);
+}
+
+.chip-ocr-ok {
+  background: #12603a;
+  border-color: #3ddc84;
+  color: #eafff3;
+}
+
+.chip-ocr-idle {
+  background: #2b303b;
+  border-color: #4a5261;
+  color: #c3ccd8;
+}
+
+.chip-ocr-off {
+  background: #23272f;
+  border-color: #3a4150;
+  color: var(--text-dim);
+}
+
+.chip-ocr-degraded {
+  background: #8a5b10;
+  border-color: var(--tier-s);
+  color: #fff6e4;
+}
+
+.chip-stats-opgg {
+  background: #12603a;
+  border-color: #3ddc84;
+  color: #eafff3;
+}
+
+.chip-stats-snapshot {
+  background: #17506b;
+  border-color: var(--tier-a);
+  color: #e6f7ff;
+}
+
+.chip-stats-none {
+  background: #2b303b;
+  border-color: #4a5261;
+  color: var(--text-dim);
+}
+
+.chip-round {
+  background: rgba(255, 255, 255, 0.14);
+  border-color: rgba(255, 255, 255, 0.26);
+}
+
+.chip-patch {
+  background: transparent;
+  border-color: rgba(255, 255, 255, 0.16);
+  color: var(--text-dim);
+  font-weight: 600;
+}
+
+.status-me {
+  margin-left: auto;
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* --- Idle banner + placeholders --------------------------------------------- */
+
+/*
+ * When the helper is idle the user must be told WHY in words. Silence reads as
+ * "the app is broken".
+ */
+.idle-banner {
+  border-color: rgba(255, 180, 58, 0.5);
+  background: rgba(24, 20, 12, 0.88);
+  padding: 12px 14px;
+}
+
+.idle-title {
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.idle-subtext {
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--text-dim);
+}
+
+.idle-wrong-mode {
+  border-color: rgba(255, 180, 58, 0.5);
+}
+
+.panel-placeholder {
+  border-style: dashed;
+}
+
+.placeholder-title {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+  color: var(--text-dim);
+}
+
+.placeholder-line {
+  margin-top: 4px;
+  font-size: 13px;
+  color: var(--text-dim);
+}
+
+.offer-scanning {
+  font-size: 12px;
+  color: var(--text-dim);
+  padding: 2px 4px;
+  font-style: italic;
+}
+
+/* --- Enemy intel ----------------------------------------------------------- */
+
+.intel-split {
+  display: flex;
+  height: 8px;
+  border-radius: 4px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.intel-ap { background: var(--ap); }
+.intel-ad { background: var(--ad); }
+
+.intel-split-labels {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  color: var(--text-dim);
+  margin-top: 4px;
+}
+
+.intel-pips {
+  display: flex;
+  gap: 14px;
+  margin-top: 8px;
+}
+
+.pip-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.pip-label {
+  font-size: 11px;
+  color: var(--text-dim);
+}
+
+.pips {
+  display: flex;
+  gap: 3px;
+}
+
+.pip {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.pip-on {
+  background: var(--tier-a);
+}
+
+.intel-summary {
+  margin-top: 8px;
+  font-size: 12px;
+}
+
+.intel-threats {
+  list-style: none;
+  margin-top: 6px;
+  font-size: 11px;
+  color: var(--text-dim);
+}
+
+.threat-team {
+  color: var(--text);
+  font-weight: 600;
+}
+
+/* --- Offer panel ------------------------------------------------------------ */
+
+.offer-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.offer-kind {
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.offer-rarity {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  padding: 1px 7px;
+  border-radius: 9px;
+  border: 1px solid var(--panel-border);
+}
+
+.rarity-silver { color: #c8d0da; }
+.rarity-gold { color: var(--tier-s); }
+.rarity-prismatic { color: var(--tier-a); }
+.rarity-event { color: var(--ap); }
+
+.card {
+  display: flex;
+  gap: 10px;
+  padding: 8px 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.card:first-of-type {
+  border-top: none;
+}
+
+.card-tier {
+  font-size: 26px;
+  font-weight: 800;
+  line-height: 1;
+  width: 30px;
+  flex: 0 0 auto;
+  text-align: center;
+}
+
+.tier-s .card-tier { color: var(--tier-s); }
+.tier-a .card-tier { color: var(--tier-a); }
+.tier-b .card-tier { color: var(--tier-b); }
+.tier-c .card-tier { color: var(--tier-c); }
+
+.card-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.card-name {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.card-stats {
+  display: flex;
+  gap: 8px;
+  font-size: 11px;
+  color: var(--text-dim);
+  white-space: nowrap;
+}
+
+.score-bar {
+  height: 4px;
+  margin-top: 5px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+
+.score-fill {
+  height: 100%;
+  border-radius: 2px;
+  background: linear-gradient(90deg, var(--tier-a), var(--tier-s));
+}
+
+.card-reasons {
+  list-style: none;
+  margin-top: 5px;
+  font-size: 11px;
+  color: var(--text-dim);
+}
+
+.card-reasons li::before {
+  content: '• ';
+  color: var(--text);
+}
+
+.card-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 5px;
+}
+
+.badge {
+  font-size: 10px;
+  padding: 1px 7px;
+  border-radius: 9px;
+  border: 1px solid var(--panel-border);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text-dim);
+}
+
+/* --- Gold plan --------------------------------------------------------------- */
+
+.gold-primary-title {
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.gold-primary-detail {
+  font-size: 12px;
+  color: var(--text-dim);
+  margin-top: 2px;
+}
+
+.gold-reasons {
+  list-style: none;
+  margin-top: 5px;
+  font-size: 11px;
+  color: var(--text-dim);
+}
+
+.gold-reasons li::before {
+  content: '• ';
+  color: var(--text);
+}
+
+.gold-alternatives {
+  margin-top: 8px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  padding-top: 6px;
+}
+
+.gold-alt {
+  margin-top: 4px;
+}
+
+.gold-alt-title {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-dim);
+}
+
+.gold-alt-detail {
+  font-size: 11px;
+  color: var(--text-dim);
+}
+
+.gold-projection {
+  list-style: none;
+  margin-top: 8px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  padding-top: 6px;
+  font-size: 11px;
+  color: var(--text-dim);
+}
+
+/* --- Toasts -------------------------------------------------------------------- */
+
+.toasts {
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.toast {
+  background: var(--panel-bg);
+  border: 1px solid var(--panel-border);
+  border-radius: var(--panel-radius);
+  padding: 7px 10px;
+  font-size: 12px;
+}
