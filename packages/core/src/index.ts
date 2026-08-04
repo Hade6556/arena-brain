@@ -3,6 +3,7 @@ export * from './clients/lcuClient.js';
 export * from './clients/opggClient.js';
 export * from './clients/champSelect.js';
 export * from './clients/augmentTierProvider.js';
+export * from './clients/champTierProvider.js';
 export * from './staticdata/buildCatalogs.js';
 export * from './staticdata/loadCatalogs.js';
 export * from './state/normalize.js';

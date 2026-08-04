@@ -21,6 +21,7 @@ import {
   findLockfile,
   getChampSelectSession,
   AugmentTierProvider,
+  ChampTierProvider,
   buildHint as computeBuildHint,
 } from '@arena-brain/core';
 // PURE entry only. Everything native (tesseract.js / sharp / node-screenshots)
@@ -51,6 +52,7 @@ import type {
 } from '@arena-brain/shared';
 import type {
   AugmentTier,
+  ChampTiers,
   EngineContext,
   IncomeEdge,
   LiveClientError,
@@ -184,6 +186,9 @@ export class Orchestrator {
   // --- live augment tiers (Blitz top-up) -----------------------------------
   private tierProvider: AugmentTierProvider | null = null;
   private augmentTiers: Record<number, AugmentTier> | null = null;
+  // --- per-champion tiers (Blitz champion page: augments AND items) --------
+  private champTierProvider: ChampTierProvider | null = null;
+  private champTiers: ChampTiers | null = null;
 
   /** Banner OCR is throttled independently of the offer scan cadence. */
   private lastBannerScanAt = Number.NEGATIVE_INFINITY;
@@ -341,7 +346,45 @@ export class Orchestrator {
       this.logger.warn('tiers', 'augment tier provider unavailable', err);
       return;
     }
+    try {
+      this.champTierProvider = new ChampTierProvider({
+        cacheDir: join(this.deps.appPaths.userData, 'stats-cache'),
+        clock: this.clock,
+      });
+    } catch (err) {
+      this.champTierProvider = null;
+      this.logger.warn('tiers', 'champion tier provider unavailable', err);
+    }
     this.refreshAugmentTiers();
+  }
+
+  /** Non-blocking: per-champion tiers are a nudge, never awaited by the pipeline. */
+  private refreshChampTiers(championId: number): void {
+    const provider = this.champTierProvider;
+    const catalogs = this.catalogs;
+    if (provider === null || catalogs === null) return;
+    const profile = catalogs.champions.find((c) => c.championId === championId);
+    if (profile === undefined) return;
+    const bySearchName = new Map(catalogs.augments.map((a) => [a.searchName, a.id]));
+    void provider
+      .getTiers(championId, profile.ddragonId, bySearchName)
+      .then((tiers) => {
+        this.champTiers = tiers;
+        this.logger.info('tiers', 'champion tiers resolved', {
+          championId,
+          ddragonId: profile.ddragonId,
+          augments: tiers === null ? 0 : Object.keys(tiers.augments).length,
+          items: tiers === null ? 0 : Object.keys(tiers.items).length,
+        });
+        if (this.lastGs) {
+          this.runEngine(this.lastGs);
+          this.publish();
+        }
+      })
+      .catch((err: unknown) => {
+        this.champTiers = null;
+        this.logger.warn('tiers', `champion tier lookup failed for ${championId}`, err);
+      });
   }
 
   /** Non-blocking: tiers are a nudge, the app must never wait on them. */
@@ -554,6 +597,7 @@ export class Orchestrator {
     }
     this.duoChampionId = null;
     this.lastChampSelectSelfId = null;
+    this.champTiers = null;
     this.lastGs = null;
     this.offer = null;
     this.rankedOptions = null;
@@ -746,6 +790,7 @@ export class Orchestrator {
     if (this.statsChampionId === championId && (this.priors !== null || this.statsInflight)) return;
     this.statsChampionId = championId;
     this.statsInflight = true;
+    this.refreshChampTiers(championId);
     Promise.resolve(this.statsProvider.getPriors(championId, patch))
       .then((priors: ChampionStatPriors | null) => {
         this.priors = priors ?? null;
@@ -784,6 +829,7 @@ export class Orchestrator {
       roster: deriveRoster(gs, this.duoChampionId ?? undefined),
       ...(champProfile !== undefined ? { champProfile } : {}),
       ...(this.augmentTiers !== null ? { augmentTiers: this.augmentTiers } : {}),
+      ...(this.champTiers !== null ? { champTiers: this.champTiers } : {}),
     };
   }
 

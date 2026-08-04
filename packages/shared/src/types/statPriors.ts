@@ -28,6 +28,15 @@ export interface ItemPrior {
   winInternal?: number;
 }
 
+/** A full meta 3-item build (OP.GG core_items row), kept intact so the engine
+ * can tell "this offered item completes the build you already started". */
+export interface CoreComboPrior {
+  ids: number[];
+  plays: number;
+  avgPlace: number;
+  top1Rate: number;
+}
+
 export interface SynergyPrior {
   /** teammate champion id */
   championId: number;
@@ -45,6 +54,8 @@ export interface ChampionStatPriors {
   augments: AugmentPrior[];
   prismItems: ItemPrior[];
   coreItems: ItemPrior[];
+  /** Optional so pre-existing caches/snapshots stay loadable. */
+  coreCombos?: CoreComboPrior[];
   boots: ItemPrior[];
   starterItems: ItemPrior[];
   synergies: SynergyPrior[];

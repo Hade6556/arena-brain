@@ -23,6 +23,11 @@ export interface EngineContext {
   champProfile?: ChampionBaseline;
   /** Live augment tier letters from the tier provider, keyed by augment id. */
   augmentTiers?: Record<number, 'S' | 'A' | 'B' | 'C'>;
+  /** PER-CHAMPION tier letters (augments AND items) from the champion page scrape. */
+  champTiers?: {
+    augments: Record<number, 'S' | 'A' | 'B' | 'C'>;
+    items: Record<number, 'S' | 'A' | 'B' | 'C'>;
+  };
 }
 
 /**

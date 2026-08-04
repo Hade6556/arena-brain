@@ -4,6 +4,7 @@ import type {
   AugmentPrior,
   ChampionStatPriors,
   Clock,
+  CoreComboPrior,
   ItemPrior,
   StatsProvider,
   SynergyPrior,
@@ -119,6 +120,29 @@ function aggregateCoreItems(rows: unknown): ItemPrior[] {
   return out;
 }
 
+/** Keep the top full 3-item combos intact (plays-ranked) for build-completion scoring. */
+function topCoreCombos(rows: unknown): CoreComboPrior[] {
+  if (!Array.isArray(rows)) return [];
+  const out: CoreComboPrior[] = [];
+  for (const row of rows) {
+    if (!isRecord(row)) continue;
+    const idsRaw = row['ids'];
+    const play = num(row['play']);
+    if (!Array.isArray(idsRaw) || play === null || play <= 0) continue;
+    const ids = idsRaw
+      .map((id) => num(id))
+      .filter((n): n is number => n !== null);
+    if (ids.length < 2) continue;
+    out.push({
+      ids,
+      plays: play,
+      avgPlace: (num(row['total_place']) ?? 0) / play,
+      top1Rate: (num(row['first_place']) ?? 0) / play,
+    });
+  }
+  return out.sort((a, b) => b.plays - a.plays).slice(0, 8);
+}
+
 export function transformToPriors(
   raw: unknown,
   championId: number,
@@ -176,6 +200,7 @@ export function transformToPriors(
     augments,
     prismItems: simpleItemPriors(data['prism_items']),
     coreItems: aggregateCoreItems(data['core_items']),
+    coreCombos: topCoreCombos(data['core_items']),
     boots: simpleItemPriors(data['boots']),
     starterItems: simpleItemPriors(data['starter_items']),
     synergies,

@@ -46,10 +46,13 @@ describe('data/tags/augments.yaml', () => {
     expect(unknown).toEqual([]);
   });
 
-  it('every tag is in the vocabulary, non-empty, no duplicates', () => {
+  it('every tag is in the vocabulary, no duplicates (empty = explicit neutral override)', () => {
+    // An explicit `apiName: []` entry deliberately SUPPRESSES wrong derived
+    // tags (curated wins over derived in buildCatalogs) — e.g. the event rows
+    // that SACRIFICE health and were machine-tagged `health`. The core
+    // coverage test guards that such entries stay consciously allowlisted.
     for (const [apiName, tags] of Object.entries(augmentTags)) {
       expect(Array.isArray(tags), `${apiName} must map to an array`).toBe(true);
-      expect(tags.length, `${apiName} has no tags`).toBeGreaterThan(0);
       expect(new Set(tags).size, `${apiName} has duplicate tags`).toBe(tags.length);
       for (const tag of tags) {
         expect(VOCABULARY.has(tag), `${apiName}: "${tag}" not in vocabulary`).toBe(true);

@@ -210,6 +210,28 @@ export function scoreOffer(offer: DetectedOffer, ctx: EngineContext): RankedOpti
       }
     }
 
+    // PER-CHAMPION tier letters are the stronger community signal — they rank
+    // this augment/item on YOUR champion, not globally. Augments get a second
+    // nudge on top of the global one; items get their only tier signal here.
+    if (ctx.champTiers !== undefined) {
+      const champTier =
+        offer.kind === 'augment'
+          ? ctx.champTiers.augments[slot.matchedId]
+          : offer.kind !== 'stat-anvil'
+            ? ctx.champTiers.items[slot.matchedId]
+            : undefined;
+      if (champTier !== undefined) {
+        prior01 = clamp01(prior01 + TIER_NUDGE[champTier]);
+        if (champTier === 'S') {
+          collected.push({
+            text: 'Top-tier on your champion this patch',
+            priority: 2,
+            magnitude: 5,
+          });
+        }
+      }
+    }
+
     // Per-champion meta signal: the scraped priors for MY champion rank this
     // option near the top of its group. The number already moves the score;
     // this makes it a visible reason instead of an invisible component.
@@ -241,6 +263,30 @@ export function scoreOffer(offer: DetectedOffer, ctx: EngineContext): RankedOpti
           text: rule.reason(ctx),
           priority: rule.priority,
           magnitude: Math.max(boostHit, penaltyHit),
+        });
+      }
+    }
+
+    // Meta build completion: the offered item appears in one of the champion's
+    // top full 3-item builds (coreCombos, kept intact from the scraped stats).
+    // Much stronger when the player already owns other pieces of that exact
+    // build — that is the item to click.
+    if (offer.kind !== 'augment' && offer.kind !== 'stat-anvil') {
+      const owned = new Set((ctx.me?.items ?? []).map((it) => it.itemId));
+      let bestOwned = -1;
+      for (const combo of ctx.priors?.coreCombos ?? []) {
+        if (!combo.ids.includes(slot.matchedId)) continue;
+        const have = combo.ids.filter((id) => id !== slot.matchedId && owned.has(id)).length;
+        if (have > bestOwned) bestOwned = have;
+      }
+      if (bestOwned >= 0) {
+        const started = bestOwned > 0;
+        const magnitude = started ? 14 : 6;
+        boostSum += magnitude;
+        collected.push({
+          text: started ? 'Completes your meta core build' : "In your champion's meta core build",
+          priority: 2,
+          magnitude,
         });
       }
     }

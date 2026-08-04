@@ -181,6 +181,41 @@ describe('scoreOffer', () => {
     expect(bottom.reasons).not.toContain('Meta pick for your champion');
   });
 
+  it('boosts an item that completes a meta core build', () => {
+    const anvil: DetectedOffer = {
+      kind: 'legendary-anvil',
+      slots: [
+        { slot: 0, rawText: 'Deathcap', matchedId: 1001, matchedName: 'Deathcap', confidence: 0.95 },
+        { slot: 1, rawText: 'Infinity Edge', matchedId: 1002, matchedName: 'Infinity Edge', confidence: 0.95 },
+      ],
+      frames: 2,
+      firstSeenAt: 0,
+    };
+    const me = {
+      riotId: 'Me#TST',
+      championId: 86,
+      level: 9,
+      isBot: false,
+      isDead: false,
+      respawnTimer: 0,
+      items: [
+        { itemId: 1003, slot: 0, count: 1, price: 0 }, // Phantom Dancer
+        { itemId: 1006, slot: 1, count: 1, price: 0 }, // BotRK
+      ],
+      scores: { kills: 0, deaths: 0, assists: 0, creepScore: 0, wardScore: 0 },
+      isSelf: true,
+      championName: 'Garen',
+      team: 'T1',
+    };
+    const priors = makePriors({
+      coreCombos: [{ ids: [1002, 1003, 1006], plays: 400, avgPlace: 2.2, top1Rate: 0.3 }],
+    });
+    const ranked = scoreOffer(anvil, makeCtx({ me, priors }));
+    const ie = ranked.find((o) => o.name === 'Infinity Edge')!;
+    expect(ie.reasons).toContain('Completes your meta core build');
+    expect(ranked[0]!.name).toBe('Infinity Edge');
+  });
+
   it('uses prior 0.5 with a reason when stats are missing', () => {
     const ranked = scoreOffer(offer, makeCtx());
     for (const option of ranked) {
