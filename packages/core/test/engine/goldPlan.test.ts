@@ -58,20 +58,14 @@ describe('buildGoldPlan', () => {
     expect(plan.primary.detail).toContain('Thornmail');
   });
 
-  it('gold 749 buys a juice, gold 750 rolls a stat anvil', () => {
-    const juice = buildGoldPlan(makeCtx({ round: 4, gold: 749, myStats: { attackDamage: 220, abilityPower: 40 } }));
-    expect(juice.primary.title).toMatch(/juice/i);
-    expect(juice.primary.detail).toContain('AD');
-    expect(juice.primary.reasons.join(' ')).toMatch(/100%/);
+  it('sub-anvil gold holds instead of suggesting juices (removed on user request)', () => {
+    const held = buildGoldPlan(makeCtx({ round: 4, gold: 749, myStats: { attackDamage: 220, abilityPower: 40 } }));
+    expect(held.primary.title).toMatch(/hold/i);
+    expect(JSON.stringify(held)).not.toMatch(/juice/i);
 
     const anvil = buildGoldPlan(makeCtx({ round: 4, gold: 750 }));
     expect(anvil.primary.title).toMatch(/stat anvil/i);
     expect(anvil.primary.reasons.join(' ')).toMatch(/non-rerollable/i);
-  });
-
-  it('juice flavor follows the stronger of my AD/AP stats', () => {
-    const ap = buildGoldPlan(makeCtx({ round: 4, gold: 600, myStats: { attackDamage: 80, abilityPower: 300 } }));
-    expect(ap.primary.detail).toContain('AP');
   });
 
   it('low gold holds, projection mentions the next income round', () => {

@@ -164,19 +164,9 @@ export function buildGoldPlan(ctx: EngineContext): GoldPlanVm {
         reasons: ['Stat anvils are non-rerollable — the roll is final'],
       }),
     },
-    {
-      applies: gold >= PRICES.juice && gold < PRICES.statAnvil,
-      advice: () => {
-        const ad = ctx.myStats?.attackDamage ?? 0;
-        const ap = ctx.myStats?.abilityPower ?? 0;
-        const flavor = ad >= ap ? 'AD' : 'AP';
-        return {
-          title: 'Buy a Juice',
-          detail: `${flavor} juice to match your build (${PRICES.juice}g)`,
-          reasons: ['Juices resell at 100% until consumed — zero-risk tempo'],
-        };
-      },
-    },
+    // The "Buy a Juice" rung was removed on user request (2026-08-04): juices
+    // are a default habit, not advice worth a panel slot. Sub-anvil gold now
+    // falls through to "Hold your gold".
     {
       applies: true,
       primaryOnly: true,

@@ -69,7 +69,7 @@ const augmentOfferR5: OverlayViewModel = {
         reasons: ['Keeps 500g buffer'],
       },
     ],
-    projection: ['R6: +2500g income → 3750g', 'R7 shop: legendary anvil + juice'],
+    projection: ['R6: +2500g income → 3750g', 'R7 shop: legendary anvil in reach'],
   },
   toasts: [],
 };
@@ -92,7 +92,7 @@ const shop3200g: OverlayViewModel = {
   goldPlan: {
     primary: {
       title: 'Buy legendary anvil (2250g)',
-      detail: 'You keep a 950g buffer for juices after the roll.',
+      detail: 'You keep a 950g buffer after the roll.',
       reasons: ['Two-item power spike available now', 'Prismatic anvil is out of reach until R9'],
     },
     alternatives: [
