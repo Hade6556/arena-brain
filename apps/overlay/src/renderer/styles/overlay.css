@@ -1,16 +1,40 @@
+/*
+ * Hextech skin: League's own visual language — near-black blue fills,
+ * bronze→gold frames with beveled corner cuts, parchment text, Beaufort-style
+ * serif display type, magic cyan reserved for A-tier/prismatic. The best pick
+ * renders as a bright "selected card" echoing the anvil UI itself, and the
+ * offer frame follows the rolled rarity (gold / prismatic).
+ */
 :root {
-  --panel-bg: rgba(10, 12, 20, 0.82);
-  --panel-border: rgba(255, 255, 255, 0.14);
-  --panel-radius: 8px;
-  --text: #e8ecf3;
-  --text-dim: #9aa5b1;
-  --tier-s: #ffb43a;
-  --tier-a: #4cc9f0;
-  --tier-b: #9aa5b1;
-  --tier-c: #5c6672;
-  --ap: #7f6bff;
-  --ad: #ff8a4c;
-  --font: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  --panel-bg: rgba(1, 10, 19, 0.9);
+  --panel-border: rgba(120, 90, 40, 0.9);
+  --panel-radius: 0px;
+  --text: #f0e6d2;
+  --text-dim: #a09b8c;
+  --tier-s: #f0b232;
+  --tier-a: #0ac8b9;
+  --tier-b: #a09b8c;
+  --tier-c: #5b5a56;
+  --ap: #8d6ee8;
+  --ad: #d9713c;
+  --gold-bright: #f0e6d2;
+  --gold: #c8aa6e;
+  --gold-pale: #cdbe91;
+  --bronze: #785a28;
+  --bronze-deep: #463714;
+  --cyan: #0ac8b9;
+  --blue-deep: #005a82;
+  --font: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif;
+  /* League display type: Beaufort if installed, Palatino/Georgia otherwise. */
+  --font-display: 'Beaufort for LOL', 'Palatino Linotype', Palatino, Georgia, serif;
+  /* Card frames by rarity (offer panel edge follows the rolled anvil). */
+  --frame-gold: linear-gradient(160deg, #f0e6d2 0%, #c8aa6e 25%, #785a28 60%, #c8aa6e 88%, #f0e6d2 100%);
+  --frame-prismatic: linear-gradient(115deg, #0ac8b9 0%, #3b8bd9 24%, #9d7bff 48%, #e08ec2 66%, #c8aa6e 84%, #0ac8b9 100%);
+  --frame-event: linear-gradient(160deg, #cdb0ff 0%, #9d7bff 35%, #4c3a86 65%, #b394f5 100%);
+  /* Selected-card interior: slightly lighter navy than the panel fill. */
+  --pick-bg: linear-gradient(168deg, rgba(22, 38, 60, 0.95) 0%, rgba(9, 20, 36, 0.95) 100%);
+  --bevel-sm: polygon(7px 0, calc(100% - 7px) 0, 100% 7px, 100% calc(100% - 7px), calc(100% - 7px) 100%, 7px 100%, 0 calc(100% - 7px), 0 7px);
+  --bevel-sm-inner: polygon(6px 0, calc(100% - 6px) 0, 100% 6px, 100% calc(100% - 6px), calc(100% - 6px) 100%, 6px 100%, 0 calc(100% - 6px), 0 6px);
 }
 
 * {
@@ -36,7 +60,7 @@ body {
   pointer-events: none;
   transition: opacity 250ms ease;
   opacity: 1;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
 }
 
 /*
@@ -55,11 +79,10 @@ body {
 }
 
 /* shop is the moment that matters — make the panels announce themselves */
+/* (hextech ember glow: drop-shadow follows the clipped angular silhouette) */
 .overlay-root.phase-shop .panel {
-  border-color: rgba(255, 180, 58, 0.7);
-  box-shadow:
-    0 0 0 1px rgba(255, 180, 58, 0.18),
-    0 0 16px rgba(255, 180, 58, 0.16);
+  filter: drop-shadow(0 0 6px rgba(200, 170, 110, 0.5))
+    drop-shadow(0 0 16px rgba(190, 130, 40, 0.28));
 }
 
 .hover-zone {
@@ -71,18 +94,88 @@ body {
  * interactive — that swallowed the cursor and killed League's edge-scroll.
  */
 .hover-zone-hot > .panel {
-  border-color: rgba(255, 255, 255, 0.32);
+  --edge-grad: linear-gradient(165deg, #d3b678 0%, #f0e6d2 40%, #c8aa6e 70%, #93712f 100%);
 }
 
 .hover-zone-interactive {
   pointer-events: auto;
 }
 
+/*
+ * Hextech frame: the element's own background IS the bronze→gold border
+ * gradient; ::before (inset 1px, same angled polygon) lays the near-black
+ * blue fill on top of it, leaving a gold edge that follows the corner cuts.
+ * ::after draws the thin inner double hairline. isolation:isolate keeps the
+ * negative z-index pseudos below the content but above the gold layer.
+ */
 .panel {
-  background: var(--panel-bg);
-  border: 1px solid var(--panel-border);
+  position: relative;
+  isolation: isolate;
+  --edge-grad: linear-gradient(
+    165deg,
+    #785a28 0%,
+    #c8aa6e 32%,
+    #a98d4d 50%,
+    #785a28 72%,
+    #463714 100%
+  );
+  --fill-grad: linear-gradient(
+    172deg,
+    rgba(10, 24, 44, 0.9) 0%,
+    rgba(4, 14, 26, 0.9) 45%,
+    rgba(1, 10, 19, 0.92) 100%
+  );
+  background: var(--edge-grad);
+  border: none;
   border-radius: var(--panel-radius);
-  padding: 10px 12px;
+  padding: 11px 13px;
+  clip-path: polygon(
+    8px 0,
+    calc(100% - 8px) 0,
+    100% 8px,
+    100% calc(100% - 8px),
+    calc(100% - 8px) 100%,
+    8px 100%,
+    0 calc(100% - 8px),
+    0 8px
+  );
+}
+
+.panel::before {
+  content: '';
+  position: absolute;
+  inset: 1px;
+  z-index: -2;
+  background: var(--fill-grad);
+  clip-path: polygon(
+    8px 0,
+    calc(100% - 8px) 0,
+    100% 8px,
+    100% calc(100% - 8px),
+    calc(100% - 8px) 100%,
+    8px 100%,
+    0 calc(100% - 8px),
+    0 8px
+  );
+}
+
+.panel::after {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  z-index: -1;
+  pointer-events: none;
+  border: 1px solid rgba(200, 170, 110, 0.16);
+  clip-path: polygon(
+    6px 0,
+    calc(100% - 6px) 0,
+    100% 6px,
+    100% calc(100% - 6px),
+    calc(100% - 6px) 100%,
+    6px 100%,
+    0 calc(100% - 6px),
+    0 6px
+  );
 }
 
 /* --- Status strip --------------------------------------------------------- */
@@ -93,7 +186,7 @@ body {
   flex-wrap: wrap;
   gap: 6px;
   font-size: 13px;
-  padding: 7px 10px;
+  padding: 8px 11px;
 }
 
 /*
@@ -104,114 +197,117 @@ body {
   display: inline-flex;
   align-items: center;
   flex: 0 0 auto;
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 700;
-  letter-spacing: 0.4px;
+  letter-spacing: 0.7px;
+  text-transform: uppercase;
   line-height: 1.35;
   padding: 2px 8px;
-  border-radius: 6px;
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  background: rgba(255, 255, 255, 0.1);
+  border-radius: 1px;
+  border: 1px solid rgba(120, 90, 40, 0.7);
+  background: rgba(1, 10, 19, 0.6);
   color: var(--text);
   white-space: nowrap;
   text-shadow: none;
 }
 
 .chip-live-live {
-  background: #127a45;
-  border-color: #3ddc84;
-  color: #eafff3;
+  background: rgba(3, 60, 55, 0.85);
+  border-color: #0ac8b9;
+  color: #b7f5ee;
 }
 
 .chip-live-waiting {
-  background: #3a4150;
-  border-color: #6d7686;
-  color: #dfe5ee;
+  background: rgba(9, 20, 40, 0.85);
+  border-color: #3c5a72;
+  color: #cdd9df;
 }
 
 .chip-live-wrong-mode {
-  background: #8a5b10;
-  border-color: var(--tier-s);
-  color: #fff6e4;
+  background: rgba(70, 55, 20, 0.85);
+  border-color: var(--gold);
+  color: #f0e6d2;
 }
 
 .chip-phase-shop {
-  background: #8a5b10;
-  border-color: var(--tier-s);
-  color: #fff6e4;
+  background: rgba(70, 55, 20, 0.85);
+  border-color: var(--gold);
+  color: #f0e6d2;
 }
 
 .chip-phase-combat {
-  background: #7a2440;
-  border-color: #ff6b8a;
-  color: #ffe9ee;
+  background: rgba(80, 20, 28, 0.85);
+  border-color: #c34632;
+  color: #ffd9cf;
 }
 
 .chip-phase-unknown {
-  background: #2b303b;
-  border-color: #4a5261;
+  background: rgba(9, 20, 40, 0.7);
+  border-color: #32455a;
   color: var(--text-dim);
 }
 
 .chip-ocr-ok {
-  background: #12603a;
-  border-color: #3ddc84;
-  color: #eafff3;
+  background: rgba(3, 60, 55, 0.85);
+  border-color: #0ac8b9;
+  color: #b7f5ee;
 }
 
 .chip-ocr-idle {
-  background: #2b303b;
-  border-color: #4a5261;
-  color: #c3ccd8;
+  background: rgba(9, 20, 40, 0.7);
+  border-color: #32455a;
+  color: #c3ccd0;
 }
 
 .chip-ocr-off {
-  background: #23272f;
-  border-color: #3a4150;
+  background: rgba(5, 10, 18, 0.7);
+  border-color: #263241;
   color: var(--text-dim);
 }
 
 .chip-ocr-degraded {
-  background: #8a5b10;
-  border-color: var(--tier-s);
-  color: #fff6e4;
+  background: rgba(70, 55, 20, 0.85);
+  border-color: var(--gold);
+  color: #f0e6d2;
 }
 
 .chip-stats-opgg {
-  background: #12603a;
-  border-color: #3ddc84;
-  color: #eafff3;
+  background: rgba(3, 60, 55, 0.85);
+  border-color: #0ac8b9;
+  color: #b7f5ee;
 }
 
 .chip-stats-snapshot {
-  background: #17506b;
-  border-color: var(--tier-a);
-  color: #e6f7ff;
+  background: rgba(0, 60, 88, 0.85);
+  border-color: #0397ab;
+  color: #cdeef6;
 }
 
 .chip-stats-none {
-  background: #2b303b;
-  border-color: #4a5261;
+  background: rgba(9, 20, 40, 0.7);
+  border-color: #32455a;
   color: var(--text-dim);
 }
 
 .chip-round {
-  background: rgba(255, 255, 255, 0.14);
-  border-color: rgba(255, 255, 255, 0.26);
+  background: rgba(120, 90, 40, 0.25);
+  border-color: rgba(200, 170, 110, 0.55);
 }
 
 .chip-patch {
   background: transparent;
-  border-color: rgba(255, 255, 255, 0.16);
+  border-color: rgba(120, 90, 40, 0.5);
   color: var(--text-dim);
   font-weight: 600;
 }
 
 .status-me {
   margin-left: auto;
-  color: var(--text);
+  color: var(--gold-pale);
+  font-family: var(--font-display);
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 700;
+  letter-spacing: 0.4px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -224,14 +320,18 @@ body {
  * "the app is broken".
  */
 .idle-banner {
-  border-color: rgba(255, 180, 58, 0.5);
-  background: rgba(24, 20, 12, 0.88);
-  padding: 12px 14px;
+  --edge-grad: linear-gradient(165deg, #8a6a30 0%, #cdbe91 40%, #8a6a30 75%, #463714 100%);
+  --fill-grad: linear-gradient(172deg, rgba(32, 24, 8, 0.9) 0%, rgba(14, 11, 4, 0.92) 100%);
+  padding: 13px 15px;
 }
 
 .idle-title {
+  font-family: var(--font-display);
   font-size: 15px;
   font-weight: 700;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+  color: var(--gold-pale);
   line-height: 1.3;
 }
 
@@ -242,19 +342,21 @@ body {
 }
 
 .idle-wrong-mode {
-  border-color: rgba(255, 180, 58, 0.5);
+  --edge-grad: linear-gradient(165deg, #a0793a 0%, #ecd9a8 40%, #a0793a 75%, #5c4a1e 100%);
 }
 
 .panel-placeholder {
-  border-style: dashed;
+  --edge-grad: linear-gradient(165deg, rgba(120, 90, 40, 0.45), rgba(70, 55, 20, 0.4));
+  opacity: 0.85;
 }
 
 .placeholder-title {
+  font-family: var(--font-display);
   font-size: 12px;
   font-weight: 700;
-  letter-spacing: 0.4px;
+  letter-spacing: 1.2px;
   text-transform: uppercase;
-  color: var(--text-dim);
+  color: var(--gold-pale);
 }
 
 .placeholder-line {
@@ -265,9 +367,10 @@ body {
 
 .offer-scanning {
   font-size: 12px;
-  color: var(--text-dim);
+  color: var(--gold-pale);
   padding: 2px 4px;
   font-style: italic;
+  letter-spacing: 0.3px;
 }
 
 /* --- Enemy intel ----------------------------------------------------------- */
@@ -275,9 +378,10 @@ body {
 .intel-split {
   display: flex;
   height: 8px;
-  border-radius: 4px;
+  border-radius: 0;
   overflow: hidden;
-  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(120, 90, 40, 0.5);
+  background: rgba(1, 10, 19, 0.6);
 }
 
 .intel-ap { background: var(--ap); }
@@ -310,18 +414,20 @@ body {
 
 .pips {
   display: flex;
-  gap: 3px;
+  gap: 4px;
 }
 
 .pip {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.12);
+  width: 6px;
+  height: 6px;
+  border-radius: 1px;
+  transform: rotate(45deg);
+  background: rgba(120, 90, 40, 0.4);
 }
 
 .pip-on {
-  background: var(--tier-a);
+  background: var(--cyan);
+  box-shadow: 0 0 4px rgba(10, 200, 185, 0.6);
 }
 
 .intel-summary {
@@ -337,7 +443,7 @@ body {
 }
 
 .threat-team {
-  color: var(--text);
+  color: var(--gold-pale);
   font-weight: 600;
 }
 
@@ -351,14 +457,41 @@ body {
  */
 
 .offer {
-  min-width: 320px;
+  /* wide enough that a two-word augment name + tier gem never wraps */
+  min-width: 356px;
 }
 
+/*
+ * The best pick is its own little "selected card": bright gold frame, lighter
+ * interior, soft outer glow — like the hovered card in the anvil UI itself.
+ */
 .pick {
+  position: relative;
+  z-index: 0;
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 4px 2px 10px;
+  padding: 9px 10px;
+  margin-bottom: 9px;
+  filter: drop-shadow(0 0 7px rgba(200, 170, 110, 0.4));
+}
+
+.pick::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  background: var(--frame-gold);
+  clip-path: var(--bevel-sm);
+}
+
+.pick::after {
+  content: '';
+  position: absolute;
+  inset: 1.5px;
+  z-index: -1;
+  background: var(--pick-bg);
+  clip-path: var(--bevel-sm-inner);
 }
 
 .pick-where {
@@ -368,13 +501,19 @@ body {
 
 /* The single most important element on the entire overlay. */
 .pick-position {
+  font-family: var(--font-display);
   font-size: 30px;
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1;
-  letter-spacing: -0.5px;
-  color: var(--tier-s);
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--gold-bright);
+  text-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.9),
+    0 0 10px rgba(200, 170, 110, 0.55);
 }
 
+/* Slot dots as three tiny card frames; the lit one is the card to take. */
 .slot-dots {
   display: flex;
   justify-content: center;
@@ -383,15 +522,17 @@ body {
 }
 
 .slot-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.18);
+  width: 8px;
+  height: 11px;
+  border-radius: 1px;
+  background: rgba(1, 10, 19, 0.55);
+  border: 1px solid rgba(200, 170, 110, 0.45);
 }
 
 .slot-dot-on {
-  background: var(--tier-s);
-  box-shadow: 0 0 6px rgba(255, 180, 58, 0.8);
+  background: linear-gradient(180deg, #f0e6d2, #c8aa6e 70%, #785a28);
+  border-color: var(--gold-bright);
+  box-shadow: 0 0 7px rgba(240, 230, 210, 0.8);
 }
 
 .pick-main {
@@ -400,9 +541,12 @@ body {
 }
 
 .pick-name {
+  font-family: var(--font-display);
   font-size: 19px;
   font-weight: 700;
+  letter-spacing: 0.4px;
   line-height: 1.2;
+  color: var(--gold-pale);
 }
 
 .pick-why {
@@ -412,12 +556,40 @@ body {
   line-height: 1.35;
 }
 
+/* Tier letter set in a small beveled hextech gem, tinted by tier. */
 .pick-tier {
+  position: relative;
+  z-index: 0;
   flex: 0 0 auto;
-  font-size: 26px;
+  width: 34px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  font-family: var(--font-display);
+  font-size: 19px;
   font-weight: 800;
   line-height: 1;
   align-self: flex-start;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
+}
+
+.pick-tier::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  background: currentColor;
+  opacity: 0.9;
+  clip-path: polygon(9px 0, calc(100% - 9px) 0, 100% 9px, 100% calc(100% - 9px), calc(100% - 9px) 100%, 9px 100%, 0 calc(100% - 9px), 0 9px);
+}
+
+.pick-tier::after {
+  content: '';
+  position: absolute;
+  inset: 1.5px;
+  z-index: -1;
+  background: linear-gradient(160deg, rgba(12, 26, 43, 0.96), rgba(3, 12, 22, 0.96));
+  clip-path: polygon(8px 0, calc(100% - 8px) 0, 100% 8px, 100% calc(100% - 8px), calc(100% - 8px) 100%, 8px 100%, 0 calc(100% - 8px), 0 8px);
 }
 
 .tier-s .pick-tier { color: var(--tier-s); }
@@ -428,7 +600,8 @@ body {
 /* Runners-up: present and ranked (policy), but never competing for attention. */
 .alts {
   list-style: none;
-  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  border-top: 1px solid rgba(200, 170, 110, 0.35);
+  box-shadow: 0 -3px 0 -2px rgba(120, 90, 40, 0.45);
   padding-top: 6px;
 }
 
@@ -443,7 +616,8 @@ body {
 
 .alt-tier {
   flex: 0 0 auto;
-  font-weight: 800;
+  font-family: var(--font-display);
+  font-weight: 700;
   width: 12px;
 }
 
@@ -456,8 +630,9 @@ body {
   flex: 0 0 auto;
   font-weight: 700;
   font-size: 10px;
-  letter-spacing: 0.5px;
-  color: var(--text-dim);
+  letter-spacing: 0.8px;
+  color: var(--gold-pale);
+  opacity: 0.75;
   width: 44px;
 }
 
@@ -480,19 +655,25 @@ body {
   display: flex;
   align-items: center;
   gap: 6px;
-  margin-top: 7px;
+  margin-top: 8px;
+  font-family: var(--font-display);
   font-size: 10px;
+  font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.6px;
-  color: var(--text-dim);
+  letter-spacing: 1.1px;
+  color: var(--gold);
+  /* one line always: the kind label must not break, the hint ellipsizes */
+  white-space: nowrap;
 }
 
 /* Build-direction label ("Your build: Unkillable — ..."): quiet, right-aligned. */
 .offer-hint {
   margin-left: auto;
+  font-family: var(--font);
+  font-weight: 600;
   text-transform: none;
   letter-spacing: 0.2px;
-  color: var(--accent, #d9b653);
+  color: var(--accent, #cdbe91);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -506,24 +687,45 @@ body {
 }
 
 .offer-rarity {
+  font-family: var(--font);
   font-size: 10px;
+  font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.6px;
+  letter-spacing: 0.8px;
   padding: 1px 7px;
-  border-radius: 9px;
-  border: 1px solid var(--panel-border);
+  border-radius: 1px;
+  border: 1px solid rgba(120, 90, 40, 0.8);
+  background: rgba(1, 10, 19, 0.5);
 }
 
-.rarity-silver { color: #c8d0da; }
-.rarity-gold { color: var(--tier-s); }
-.rarity-prismatic { color: var(--tier-a); }
-.rarity-event { color: var(--ap); }
+.rarity-silver { color: #b5c2c9; border-color: rgba(160, 155, 140, 0.6); }
+.rarity-gold { color: var(--gold); border-color: rgba(200, 170, 110, 0.7); }
+.rarity-prismatic {
+  color: var(--cyan);
+  border-color: rgba(10, 200, 185, 0.6);
+  text-shadow: 0 0 6px rgba(10, 200, 185, 0.5);
+}
+.rarity-event { color: var(--ap); border-color: rgba(141, 110, 232, 0.6); }
+
+/*
+ * The offer panel's frame follows the rolled rarity (:has falls back to the
+ * default bronze-gold frame on engines without support — never invisible).
+ * Placed AFTER the phase rules: equal specificity with the shop-phase
+ * --edge-grad override, so source order lets rarity win while the ember
+ * drop-shadow still applies.
+ */
+.overlay-root .offer:has(.rarity-gold) { --edge-grad: var(--frame-gold); }
+.overlay-root .offer:has(.rarity-prismatic) { --edge-grad: var(--frame-prismatic); }
+.overlay-root .offer:has(.rarity-event) { --edge-grad: var(--frame-event); }
 
 /* --- Gold plan --------------------------------------------------------------- */
 
 .gold-primary-title {
+  font-family: var(--font-display);
   font-size: 13px;
   font-weight: 700;
+  letter-spacing: 0.4px;
+  color: var(--gold-pale);
 }
 
 .gold-primary-detail {
@@ -540,13 +742,14 @@ body {
 }
 
 .gold-reasons li::before {
-  content: '• ';
-  color: var(--text);
+  content: '◆ ';
+  font-size: 8px;
+  color: var(--gold);
 }
 
 .gold-alternatives {
   margin-top: 8px;
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  border-top: 1px solid rgba(200, 170, 110, 0.25);
   padding-top: 6px;
 }
 
@@ -568,7 +771,7 @@ body {
 .gold-projection {
   list-style: none;
   margin-top: 8px;
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  border-top: 1px solid rgba(200, 170, 110, 0.25);
   padding-top: 6px;
   font-size: 11px;
   color: var(--text-dim);
@@ -584,9 +787,20 @@ body {
 }
 
 .toast {
-  background: var(--panel-bg);
-  border: 1px solid var(--panel-border);
-  border-radius: var(--panel-radius);
-  padding: 7px 10px;
+  background: linear-gradient(172deg, rgba(9, 20, 40, 0.9), rgba(1, 10, 19, 0.92));
+  border: 1px solid rgba(200, 170, 110, 0.55);
+  border-radius: 0;
+  padding: 7px 11px;
   font-size: 12px;
+  color: var(--text);
+  clip-path: polygon(
+    5px 0,
+    calc(100% - 5px) 0,
+    100% 5px,
+    100% calc(100% - 5px),
+    calc(100% - 5px) 100%,
+    5px 100%,
+    0 calc(100% - 5px),
+    0 5px
+  );
 }

@@ -14,8 +14,8 @@ app.disableHardwareAcceleration();
 
 app.whenReady().then(async () => {
   const win = new BrowserWindow({
-    width: 1400,
-    height: 340,
+    width: 1560,
+    height: 400,
     show: false,
     backgroundColor: '#1d2733',
     webPreferences: { offscreen: true },

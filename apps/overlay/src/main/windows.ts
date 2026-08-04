@@ -28,9 +28,10 @@ export function createOverlayWindow(): BrowserWindow {
   // The anvil cards end at ~0.763 of screen width (right card edge 1465/1920,
   // measured calibration). The old width (workArea/3) put the window's left
   // edge at x=1280 — ON TOP of card 3, and overlay text bled into the OCR name
-  // band. 20% width keeps the left edge right of the cards at any resolution
-  // while still fitting the offer panel (min-width 320 + padding).
-  const width = Math.max(344, Math.round(workArea.width * 0.2) - inset);
+  // band. 21.5% width keeps the left edge right of the cards at 1080p-class
+  // resolutions (x=1507 at 1920) while fitting the offer panel: min-width
+  // 356px + 24px root padding needs ~380px of window.
+  const width = Math.max(344, Math.round(workArea.width * 0.215) - inset);
   const height = Math.max(240, workArea.height - inset * 2);
   const win = new BrowserWindow({
     x: workArea.x + workArea.width - width - inset,
