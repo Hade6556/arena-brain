@@ -40,9 +40,35 @@ export function IdleBanner({ status }: { status: Exclude<LiveStatus, 'live'> }) 
   );
 }
 
-export function OverlayApp() {
+export function OverlayApp({ minimal = false }: { minimal?: boolean } = {}) {
   const vm = useVmStore((s) => s.vm);
   const liveClient: LiveStatus = vm.status.liveClient;
+
+  /*
+   * The in-game window renders MINIMAL: the offer panel is the product; the
+   * status strip, enemy intel and gold plan boxes were field-tested as noise —
+   * and worse, the gold-plan projection text sat inside card 3's OCR name band
+   * and corrupted reads. They still render in the control panel / scenarios
+   * preview / phone, which pass no prop.
+   */
+  if (minimal) {
+    return (
+      <div className={`overlay-root phase-${vm.phase.toLowerCase()}`}>
+        {liveClient === 'live' ? (
+          vm.offerPanel ? (
+            <HoverZone>
+              <OfferPanel panel={vm.offerPanel} />
+            </HoverZone>
+          ) : (
+            <div className="offer-scanning">Scanning for augment offers…</div>
+          )
+        ) : (
+          <IdleBanner status={liveClient} />
+        )}
+        <Toasts toasts={vm.toasts} />
+      </div>
+    );
+  }
 
   return (
     <div className={`overlay-root phase-${vm.phase.toLowerCase()}`}>

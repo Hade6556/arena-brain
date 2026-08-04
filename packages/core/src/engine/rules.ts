@@ -7,6 +7,7 @@ import type {
   PlayerState,
 } from '@arena-brain/shared';
 import type { RosterInfo } from './roster.js';
+import { detectArchetype } from './archetype.js';
 
 export interface EngineContext {
   intel: EnemyIntel | null;
@@ -178,6 +179,17 @@ export const CONTEXT_RULES: ContextRule[] = [
     when: (ctx) => myItemTagCount(ctx, 'AttackSpeed') >= 2,
     tagBoosts: { onhit: 10, attackspeed: 6 },
     reason: () => 'Synergizes with your on-hit build',
+    priority: 2,
+  },
+  {
+    // The one own-build direction the original rule set never covered — the
+    // "unkillable" build. Fires off archetype detection (tank items OR real
+    // armor+MR from the Live Client, which sees tank AUGMENTS the item list
+    // can't).
+    id: 'own-tank-build',
+    when: (ctx) => detectArchetype(ctx)?.key === 'tank',
+    tagBoosts: { tank: 10, armor: 8, mr: 8, health: 8, shield: 6, sustain: 6 },
+    reason: () => 'Fits your unkillable build',
     priority: 2,
   },
   // Own-build ANTI-synergy: a split-stat pick scores identically to neutral

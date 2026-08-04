@@ -24,6 +24,8 @@ export interface VmInputs {
   intel: EnemyIntel | null;
   offer: DetectedOffer | null;
   rankedOptions: RankedOption[] | null;
+  /** Build-direction label from archetype detection (engine/archetype.ts). */
+  buildHint?: string | null;
   goldPlan: GoldPlanVm | null;
   toasts: string[];
   now: number;
@@ -72,6 +74,7 @@ export function buildViewModel(i: VmInputs): OverlayViewModel {
         ...(i.offer.rarity !== undefined ? { rarity: i.offer.rarity } : {}),
         options: i.rankedOptions ?? [],
         detectedAgo: round1((i.now - i.offer.firstSeenAt) / 1000),
+        ...(i.buildHint != null && i.buildHint !== '' ? { buildHint: i.buildHint } : {}),
       }
     : null;
 

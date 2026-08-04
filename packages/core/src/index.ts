@@ -10,6 +10,7 @@ export * from './state/gameStateStore.js';
 export * from './state/incomeDetector.js';
 export * from './state/phaseStateMachine.js';
 export * from './state/roundTracker.js';
+export * from './engine/archetype.js';
 export * from './engine/compProfile.js';
 export * from './engine/roster.js';
 export * from './engine/rules.js';

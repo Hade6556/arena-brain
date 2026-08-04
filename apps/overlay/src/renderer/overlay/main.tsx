@@ -13,7 +13,8 @@ const container = document.getElementById('root');
 if (container) {
   createRoot(container).render(
     <StrictMode>
-      <OverlayApp />
+      {/* In-game window renders offer-panel-only; control/phone render the full tree. */}
+      <OverlayApp minimal />
     </StrictMode>,
   );
 }

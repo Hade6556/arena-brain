@@ -109,6 +109,14 @@ function ruleFired(firing: ContextRule[], id: string): boolean {
   return firing.some((r) => r.id === id);
 }
 
+/** 1-based rank of a prior within its group by top1 rate, then placement. */
+function metaRank(prior: PriorLike, group: PriorLike[]): number {
+  const sorted = [...group].sort(
+    (a, b) => (b.top1Rate ?? 0) - (a.top1Rate ?? 0) || a.avgPlace - b.avgPlace,
+  );
+  return sorted.indexOf(prior) + 1;
+}
+
 /**
  * Reason with explicit priority — the overlay renders ONLY reasons[0], so
  * push-order must not decide what the player sees. Sorted by priority tier
@@ -149,13 +157,23 @@ export function scoreOffer(offer: DetectedOffer, ctx: EngineContext): RankedOpti
 
   for (const slot of offer.slots) {
     if (slot.matchedId === undefined) {
+      // Tell the user WHAT failed instead of shrugging: a clean-looking read
+      // that matched nothing usually means the catalog is behind the live
+      // patch; an empty/garbled read means the card wasn't legible this frame
+      // (occlusion, animation) and the next 900ms re-scan will retry.
+      const raw = slot.rawText.replace(/\s+/g, ' ').trim();
+      const legible = raw.length >= 3;
       options.push(
         RankedOptionSchema.parse({
           slot: slot.slot,
-          name: slot.rawText,
+          name: legible ? raw : '(unreadable)',
           tier: 'C',
           score: 0,
-          reasons: ['Unrecognized — trust your gut'],
+          reasons: [
+            legible
+              ? `Read "${raw}" but it's not in the catalog — judge this one yourself`
+              : 'Could not read this card yet — rescanning',
+          ],
           badges: [],
         }),
       );
@@ -190,6 +208,19 @@ export function scoreOffer(offer: DetectedOffer, ctx: EngineContext): RankedOpti
           collected.push({ text: 'Community top-tier this patch', priority: 2, magnitude: 2 });
         }
       }
+    }
+
+    // Per-champion meta signal: the scraped priors for MY champion rank this
+    // option near the top of its group. The number already moves the score;
+    // this makes it a visible reason instead of an invisible component.
+    if (
+      candidate.prior !== undefined &&
+      candidate.prior.plays >= 100 &&
+      candidate.group.length >= 8 &&
+      metaRank(candidate.prior, candidate.group) <=
+        Math.max(3, Math.ceil(candidate.group.length * 0.2))
+    ) {
+      collected.push({ text: 'Meta pick for your champion', priority: 2, magnitude: 9 });
     }
 
     let boostSum = 0;

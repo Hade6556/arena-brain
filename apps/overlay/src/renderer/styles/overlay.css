@@ -487,6 +487,18 @@ body {
   color: var(--text-dim);
 }
 
+/* Build-direction label ("Your build: Unkillable — ..."): quiet, right-aligned. */
+.offer-hint {
+  margin-left: auto;
+  text-transform: none;
+  letter-spacing: 0.2px;
+  color: var(--accent, #d9b653);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 60%;
+}
+
 .offer-empty {
   font-size: 13px;
   color: var(--text-dim);

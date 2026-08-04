@@ -21,6 +21,7 @@ import {
   findLockfile,
   getChampSelectSession,
   AugmentTierProvider,
+  buildHint as computeBuildHint,
 } from '@arena-brain/core';
 // PURE entry only. Everything native (tesseract.js / sharp / node-screenshots)
 // is loaded through a dynamic import inside ensureOcrEngine() so a broken native
@@ -137,6 +138,7 @@ export class Orchestrator {
   private intel: EnemyIntel | null = null;
   private goldPlan: GoldPlanVm | null = null;
   private rankedOptions: RankedOption[] | null = null;
+  private buildHint: string | null = null;
   private offer: DetectedOffer | null = null;
   private priors: ChampionStatPriors | null = null;
   private statsChampionId: number | null = null;
@@ -798,6 +800,7 @@ export class Orchestrator {
     if (!ctx) {
       this.goldPlan = null;
       this.rankedOptions = null;
+      this.buildHint = null;
       return;
     }
     try {
@@ -805,6 +808,12 @@ export class Orchestrator {
     } catch (err) {
       this.goldPlan = null;
       this.warnThrottled('gold-plan', 'engine', 'buildGoldPlan failed', err);
+    }
+    try {
+      this.buildHint = computeBuildHint(ctx) as string | null;
+    } catch (err) {
+      this.buildHint = null;
+      this.warnThrottled('build-hint', 'engine', 'buildHint failed', err);
     }
     if (this.offer) {
       try {
@@ -832,6 +841,7 @@ export class Orchestrator {
         intel: this.intel,
         offer: this.offer,
         rankedOptions: this.rankedOptions,
+        buildHint: this.buildHint,
         goldPlan: this.goldPlan,
         toasts: this.toasts,
         now: this.clock.now(),

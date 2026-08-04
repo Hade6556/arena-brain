@@ -30,6 +30,8 @@ export const OfferPanelSchema = z.strictObject({
   rarity: z.enum(['silver', 'gold', 'prismatic', 'event']).optional(),
   options: z.array(RankedOptionSchema),
   detectedAgo: z.number(),
+  /** Build-direction label ("Your build: Unkillable — ..."), never a stat. */
+  buildHint: z.string().optional(),
 });
 
 export const AdviceSchema = z.strictObject({

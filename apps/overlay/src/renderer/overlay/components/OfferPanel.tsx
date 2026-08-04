@@ -85,6 +85,7 @@ export function OfferPanel({ panel }: { panel: OfferPanelVm }) {
         {panel.rarity !== undefined && (
           <span className={`offer-rarity rarity-${panel.rarity}`}>{panel.rarity}</span>
         )}
+        {panel.buildHint !== undefined && <span className="offer-hint">{panel.buildHint}</span>}
       </div>
     </section>
   );

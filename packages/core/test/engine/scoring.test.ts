@@ -118,8 +118,67 @@ describe('scoreOffer', () => {
       name: 'Garbled',
       tier: 'C',
       score: 0,
-      reasons: ['Unrecognized — trust your gut'],
+      reasons: [`Read "Garbled" but it's not in the catalog — judge this one yourself`],
     });
+  });
+
+  it('flags illegible unmatched slots as pending a re-scan', () => {
+    const ranked = scoreOffer(augmentOffer([{ slot: 2, raw: '7' }]), makeCtx());
+    expect(ranked[0]).toMatchObject({
+      slot: 2,
+      name: '(unreadable)',
+      tier: 'C',
+      score: 0,
+      reasons: ['Could not read this card yet — rescanning'],
+    });
+  });
+
+  it('boosts tank-tagged options and says why once the build reads unkillable', () => {
+    const tanky = augmentOffer([
+      { slot: 0, id: 107 }, // Null Orb — mr
+      { slot: 1, id: 102 }, // Plain Buff — untagged
+    ]);
+    const me = {
+      riotId: 'Me#TST',
+      championId: 86,
+      level: 8,
+      isBot: false,
+      isDead: false,
+      respawnTimer: 0,
+      items: [
+        { itemId: 1004, slot: 0, count: 1, price: 0 }, // Thornmail
+        { itemId: 1005, slot: 1, count: 1, price: 0 }, // Spirit Visage
+      ],
+      scores: { kills: 0, deaths: 0, assists: 0, creepScore: 0, wardScore: 0 },
+      isSelf: true,
+      championName: 'Garen',
+      team: 'T1',
+    };
+    const ranked = scoreOffer(tanky, makeCtx({ me }));
+    expect(ranked[0]!.name).toBe('Null Orb');
+    expect(ranked[0]!.reasons).toContain('Fits your unkillable build');
+  });
+
+  it('surfaces a meta-pick reason when the champion priors rank the option top-of-group', () => {
+    const fillers = Array.from({ length: 6 }, (_, i) => ({
+      id: 900 + i,
+      plays: 300,
+      pickRate: 0.1,
+      avgPlace: 4.0,
+      top1Rate: 0.08,
+    }));
+    const priors = makePriors({
+      augments: [
+        { id: 101, plays: 400, pickRate: 0.3, avgPlace: 2.2, top1Rate: 0.4 },
+        { id: 102, plays: 300, pickRate: 0.1, avgPlace: 4.2, top1Rate: 0.07 },
+        ...fillers,
+      ],
+    });
+    const ranked = scoreOffer(offer, makeCtx({ priors }));
+    const top = ranked.find((o) => o.name === 'Heal Hater')!;
+    const bottom = ranked.find((o) => o.name === 'Plain Buff')!;
+    expect(top.reasons).toContain('Meta pick for your champion');
+    expect(bottom.reasons).not.toContain('Meta pick for your champion');
   });
 
   it('uses prior 0.5 with a reason when stats are missing', () => {
