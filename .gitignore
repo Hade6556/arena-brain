@@ -13,3 +13,5 @@ data/snapshots/opgg/*.json
 !data/snapshots/opgg/.gitkeep
 # windows packaging staging dir (apps/overlay)
 release-staging/
+# ad-hoc OCR debug crops (packages/ocr banner sweeps)
+packages/ocr/banner-*.png
