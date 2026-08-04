@@ -48,6 +48,10 @@ export const STAT_SHARDS: ShardInfo[] = [
   // Observed in recordings/20260804-055957/shot-758117.png ("+15 Magic
   // Penetration", Stat Anvil pill) — missing from the original 10-entry set.
   { id: 9_000_011, name: 'Magic Penetration Shard', searchName: 'magic penetration shard', tags: ['magicpen', 'ap', 'statanvil'] },
+  // Both read verbatim off live stat anvils on 2026-08-04 (main.log "offer
+  // detected" rawText at score-1 OCR confidence) and matched nothing.
+  { id: 9_000_012, name: 'Lethality Shard', searchName: 'lethality shard', tags: ['armorpen', 'ad', 'statanvil'] },
+  { id: 9_000_013, name: 'Critical Shard', searchName: 'critical shard', tags: ['crit', 'statanvil'] },
 ];
 
 export function findShard(id: number): ShardInfo | undefined {
