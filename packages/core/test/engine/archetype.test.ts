@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { ChampionBaseline } from '@arena-brain/shared';
-import { buildHint, detectArchetype } from '../../src/engine/archetype.js';
+import { buildHint, detectArchetype, pickedTagWeight } from '../../src/engine/archetype.js';
 import type { EngineContext } from '../../src/engine/rules.js';
-import { makeCatalogs, makeItem, makePlayer } from './fixtures.js';
+import { makeCatalogs, makeItem, makePlayer, makeResolvedPick } from './fixtures.js';
 
 const catalogs = makeCatalogs();
 
@@ -48,6 +48,40 @@ describe('detectArchetype', () => {
 
   it('stays null before the build commits', () => {
     expect(detectArchetype(ctx({ me: meWith(1002), myStats: { armor: 60, magicResist: 40 } }))).toBeNull();
+  });
+});
+
+describe('pick history in archetype detection', () => {
+  const critPick = makeResolvedPick({
+    candidates: [{ id: 111, name: 'Deadly Precision' }],
+    resolvedId: 111,
+    resolvedName: 'Deadly Precision',
+    resolvedVia: 'tray',
+    certainty: 1,
+  });
+
+  it('weights resolved picks by certainty, per pick', () => {
+    const c = ctx({ pickHistory: { picks: [critPick] } });
+    expect(pickedTagWeight(c, ['crit'])).toBe(1);
+    expect(pickedTagWeight(c, ['burn'])).toBe(0);
+  });
+
+  it('one crit item + one resolved crit pick commits the crit build', () => {
+    // a single crit item alone is below the commitment threshold...
+    expect(detectArchetype(ctx({ me: meWith(1002) }))).toBeNull();
+    // ...the resolved pick pushes it over
+    const c = ctx({ me: meWith(1002), pickHistory: { picks: [critPick] } });
+    expect(detectArchetype(c)?.key).toBe('crit');
+  });
+
+  it('buildHint names the anchor pick', () => {
+    const c = ctx({ me: meWith(1002), pickHistory: { picks: [critPick] } });
+    expect(buildHint(c)).toBe('Your build: Crit carry — building on Deadly Precision (R4)');
+  });
+
+  it('the resist-threshold tank fallback still works without any picks', () => {
+    const c = ctx({ me: meWith(1007), myStats: { armor: 140, magicResist: 100 } });
+    expect(detectArchetype(c)?.key).toBe('tank');
   });
 });
 

@@ -9,6 +9,7 @@ import {
   normalizeAllGameData,
   GameStateStore,
   PhaseStateMachine,
+  PickTracker,
   RoundTracker,
   computeEnemyIntel,
   scoreOffer,
@@ -42,6 +43,7 @@ import type {
   GoldPlanVm,
   LiveClientStatus,
   OverlayViewModel,
+  PickReplayEvent,
   PollerErrorVm,
   RankedOption,
   RawAllGameData,
@@ -132,6 +134,7 @@ export class Orchestrator {
   private store: GameStateStore | null = null;
   private phase: PhaseStateMachine | null = null;
   private roundTracker: RoundTracker | null = null;
+  private pickTracker: PickTracker | null = null;
   private statsProvider: CachedStatsProvider | null = null;
 
   private liveStatus: LiveClientStatus = 'waiting';
@@ -177,6 +180,8 @@ export class Orchestrator {
   private lastProbeFrameAt = Number.NEGATIVE_INFINITY;
 
   private recorder: SessionRecorder | null = null;
+  /** Pick seqs already mirrored to the session JSONL as resolved. */
+  private readonly appendedResolvedSeqs = new Set<number>();
 
   // --- champ select (LCU) — the ONLY source of the duo partner -------------
   private champSelectTimer: ReturnType<typeof setInterval> | null = null;
@@ -509,6 +514,7 @@ export class Orchestrator {
     this.store = store;
     this.phase = phase;
     this.roundTracker = roundTracker;
+    this.pickTracker = new PickTracker(this.clock);
   }
 
   private buildPoller(): void {
@@ -595,6 +601,16 @@ export class Orchestrator {
     } catch (err) {
       this.logger.warn('session', 'session reset failed', err);
     }
+    // A still-published probe-corroborated offer at game end was acted on —
+    // flush it before the reset drops the tracker's state. (The recorder is
+    // already closed by now, so this final record is memory/log-only.)
+    if (this.offer !== null && this.probeSawOffer) this.recordPick(this.offer);
+    try {
+      this.pickTracker?.reset();
+    } catch (err) {
+      this.logger.warn('session', 'pick tracker reset failed', err);
+    }
+    this.appendedResolvedSeqs.clear();
     this.duoChampionId = null;
     this.lastChampSelectSelfId = null;
     this.champTiers = null;
@@ -651,6 +667,16 @@ export class Orchestrator {
       try {
         const gs = normalizeAllGameData(raw, this.catalogs, this.clock.now());
         this.store?.update(gs);
+        // Raw per-poll feed, deliberately NOT the store's gated change event:
+        // a shard claim moves only championStats, which meaningfulDiff must
+        // keep ignoring (float jitter) — the tracker diffs its own history.
+        if (this.pickTracker?.observeGameState(gs) === true) {
+          this.appendLatestPickEvent();
+          if (this.lastGs) {
+            this.runEngine(this.lastGs);
+            this.publish();
+          }
+        }
       } catch (err) {
         this.warnThrottled('normalize', 'poller', 'normalize failed — tick dropped', err);
       }
@@ -830,6 +856,10 @@ export class Orchestrator {
       ...(champProfile !== undefined ? { champProfile } : {}),
       ...(this.augmentTiers !== null ? { augmentTiers: this.augmentTiers } : {}),
       ...(this.champTiers !== null ? { champTiers: this.champTiers } : {}),
+      ...(() => {
+        const pickHistory = this.pickTracker?.history;
+        return pickHistory !== undefined && pickHistory.picks.length > 0 ? { pickHistory } : {};
+      })(),
     };
   }
 
@@ -1202,6 +1232,10 @@ export class Orchestrator {
       } else if (this.offer !== null && this.probeSawOffer) {
         this.probeMisses += 1;
         if (this.probeMisses >= PROBE_CLEAR_MISSES) {
+          // The offer UI stayed gone for 3 probe ticks: the player acted on
+          // it (or the shop closed under them). This is the ONLY clear path
+          // that records a pick — phase-exit and teardown clears never do.
+          this.recordPick(this.offer);
           this.clearOffer('probe lost the offer UI');
         }
       } else {
@@ -1247,6 +1281,81 @@ export class Orchestrator {
     this.offer = null;
     this.rankedOptions = null;
     this.publish();
+  }
+
+  /**
+   * The player acted on this offer. Records it into the pick tracker (round
+   * stamp + what the engine had recommended) and mirrors the record into the
+   * session JSONL for offline analysis.
+   */
+  private recordPick(offer: DetectedOffer): void {
+    const tracker = this.pickTracker;
+    if (tracker === null) return;
+    try {
+      const estimate = (this.roundTracker?.estimate as RoundEstimate | undefined) ?? FALLBACK_ROUND;
+      // RankedOption carries no catalog id — join the engine's #1 back to the
+      // offer slot it referred to.
+      const top = this.rankedOptions?.[0];
+      const topSlot = top !== undefined ? offer.slots.find((s) => s.slot === top.slot) : undefined;
+      const engineTop =
+        topSlot?.matchedId !== undefined
+          ? { id: topSlot.matchedId, name: topSlot.matchedName ?? topSlot.rawText }
+          : undefined;
+      const changed = tracker.observeOfferCleared(offer, {
+        trusted: true,
+        round: estimate.round,
+        roundConfidence: estimate.confidence,
+        ...(engineTop !== undefined ? { engineTop } : {}),
+      });
+      if (!changed) return;
+      const record = tracker.history.picks[tracker.history.picks.length - 1];
+      if (record !== undefined) {
+        this.logger.info('picks', 'pick recorded', {
+          seq: record.seq,
+          kind: record.kind,
+          round: record.round,
+          candidates: record.candidates.map((c) => c.name),
+          resolvedVia: record.resolvedVia,
+          resolved: record.resolvedName ?? null,
+        });
+        const event: PickReplayEvent = {
+          record,
+          rawTexts: offer.slots.map((s) => s.rawText),
+        };
+        this.recorder?.appendEvent('/arenabrain/pick', event);
+        if (record.resolvedVia !== 'unresolved') this.appendedResolvedSeqs.add(record.seq);
+      }
+    } catch (err) {
+      this.warnThrottled('pick-record', 'picks', 'recording the pick failed', err);
+    }
+  }
+
+  /**
+   * A later signal (inventory tick, elimination, tray) resolved earlier
+   * records: mirror each newly-resolved record into the session JSONL once
+   * (consumers take the latest event per seq).
+   */
+  private appendLatestPickEvent(): void {
+    const tracker = this.pickTracker;
+    if (tracker === null) return;
+    for (const record of tracker.history.picks) {
+      if (record.resolvedVia === 'unresolved') continue;
+      if (this.appendedResolvedSeqs.has(record.seq)) continue;
+      this.appendedResolvedSeqs.add(record.seq);
+      this.logger.info('picks', 'pick resolved', {
+        seq: record.seq,
+        kind: record.kind,
+        round: record.round,
+        resolved: record.resolvedName ?? null,
+        via: record.resolvedVia,
+        certainty: record.certainty,
+        tookEngineTop:
+          record.engineTopId !== undefined && record.resolvedId !== undefined
+            ? record.engineTopId === record.resolvedId
+            : null,
+      });
+      this.recorder?.appendEvent('/arenabrain/pick', { record, rawTexts: [] });
+    }
   }
 
   /**
@@ -1310,6 +1419,15 @@ export class Orchestrator {
     if (probeVisible) this.probeSawOffer = true;
     const key = this.offerKey(detected);
     if (key !== previousKey) {
+      try {
+        // Elimination evidence: whatever is offered NOW cannot have been
+        // picked earlier. Resolutions surface via the engine re-run below.
+        if (this.pickTracker?.observeOfferPublished(detected, this.lastGs) === true) {
+          this.appendLatestPickEvent();
+        }
+      } catch (err) {
+        this.warnThrottled('pick-publish', 'picks', 'observeOfferPublished failed', err);
+      }
       this.logger.info('ocr', 'offer detected', {
         kind: detected.kind,
         frames: detected.frames,

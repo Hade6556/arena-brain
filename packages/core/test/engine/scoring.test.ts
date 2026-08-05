@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { RankedOptionSchema, type DetectedOffer } from '@arena-brain/shared';
 import { scoreOffer, tierFromScore } from '../../src/engine/scoring.js';
 import type { EngineContext } from '../../src/engine/rules.js';
-import { makeCatalogs, makeIntel, makePriors } from './fixtures.js';
+import { makeCatalogs, makeIntel, makePriors, makeResolvedPick } from './fixtures.js';
 
 const catalogs = makeCatalogs();
 
@@ -214,6 +214,78 @@ describe('scoreOffer', () => {
     const ie = ranked.find((o) => o.name === 'Infinity Edge')!;
     expect(ie.reasons).toContain('Completes your meta core build');
     expect(ranked[0]!.name).toBe('Infinity Edge');
+  });
+
+  it('names the anchor pick on options that continue the build', () => {
+    const burnOffer = augmentOffer([
+      { slot: 0, id: 110 }, // Wild Fire — burn
+      { slot: 1, id: 102 }, // Plain Buff — untagged
+    ]);
+    const ranked = scoreOffer(
+      burnOffer,
+      makeCtx({ pickHistory: { picks: [makeResolvedPick()] } }),
+    );
+    const wildFire = ranked.find((o) => o.name === 'Wild Fire')!;
+    expect(ranked[0]!.name).toBe('Wild Fire');
+    expect(wildFire.reasons[0]).toBe('Builds on Firebrand (R4 pick)');
+  });
+
+  it('an unresolved candidate set uses themed wording, never a name', () => {
+    const unresolved = makeResolvedPick({
+      candidates: [
+        { id: 108, name: 'Firebrand' },
+        { id: 101, name: 'Heal Hater' },
+      ],
+      certainty: 0.5,
+    });
+    delete (unresolved as { resolvedId?: number }).resolvedId;
+    delete (unresolved as { resolvedName?: string }).resolvedName;
+    unresolved.resolvedVia = 'unresolved';
+    // two picks worth of candidate evidence clears the burn threshold (0.5 each)
+    const ranked = scoreOffer(
+      augmentOffer([{ slot: 0, id: 110 }, { slot: 1, id: 102 }]),
+      makeCtx({ pickHistory: { picks: [unresolved, { ...unresolved, seq: 1 }] } }),
+    );
+    const wildFire = ranked.find((o) => o.name === 'Wild Fire')!;
+    expect(wildFire.reasons[0]).toBe('Continues your burn build');
+    expect(wildFire.reasons.join(' ')).not.toContain('Firebrand (');
+  });
+
+  it('a lobby aggregate still outranks a pick-history reason', () => {
+    const ranked = scoreOffer(
+      augmentOffer([{ slot: 0, id: 101 }]), // Heal Hater — antiheal
+      makeCtx({
+        intel: makeIntel({ healing: 0.6 }),
+        pickHistory: {
+          picks: [
+            makeResolvedPick({
+              candidates: [{ id: 101, name: 'Heal Hater' }],
+              resolvedId: 101,
+              resolvedName: 'Heal Hater',
+            }),
+          ],
+        },
+      }),
+    );
+    // priority 3 (healing aggregate) must beat priority 2 (pick history)...
+    expect(ranked[0]!.reasons[0]).toMatch(/healing/i);
+  });
+
+  it('penalizes options that split against committed augment picks', () => {
+    // two resolved ap-tagged picks (0.9 weight each) clear the 1.5 split threshold
+    const apPicks = {
+      picks: [
+        makeResolvedPick(),
+        makeResolvedPick({ seq: 1, round: 7 }),
+      ],
+    };
+    const ranked = scoreOffer(
+      augmentOffer([{ slot: 0, id: 111 }, { slot: 1, id: 102 }]), // Deadly Precision (crit) vs Plain Buff
+      makeCtx({ pickHistory: apPicks }),
+    );
+    const crit = ranked.find((o) => o.name === 'Deadly Precision')!;
+    const plain = ranked.find((o) => o.name === 'Plain Buff')!;
+    expect(plain.score).toBeGreaterThan(crit.score);
   });
 
   it('uses prior 0.5 with a reason when stats are missing', () => {

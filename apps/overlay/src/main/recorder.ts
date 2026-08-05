@@ -116,6 +116,23 @@ export class SessionRecorder {
     session.lastGold = info.gold;
   }
 
+  /**
+   * Append a non-poll event (e.g. /arenabrain/pick) to the open session.
+   * Deliberately does NOT bump session.records: the 10-record keep gate
+   * means "enough poll ticks to be a real game", and pick events must not
+   * rescue an otherwise-empty session. No-op when no session is open.
+   */
+  appendEvent(endpoint: string, body: unknown): void {
+    const session = this.session;
+    if (!session) return;
+    const record: ReplayRecord = { t: this.clock.now() - session.startedAt, endpoint, body };
+    try {
+      writeSync(session.fd, `${JSON.stringify(record)}\n`);
+    } catch {
+      /* disk hiccup — drop the event, never crash the pipeline */
+    }
+  }
+
   /** Closes the session; sessions too short to be useful are deleted outright. */
   end(): void {
     const session = this.session;

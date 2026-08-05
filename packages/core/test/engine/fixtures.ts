@@ -35,6 +35,30 @@ export function makeCatalogs(): Catalogs {
         rarity: 'gold',
         tags: ['mr'],
       },
+      {
+        id: 108,
+        apiName: 'Firebrand',
+        name: 'Firebrand',
+        searchName: 'firebrand',
+        rarity: 'gold',
+        tags: ['burn', 'ap'],
+      },
+      {
+        id: 110,
+        apiName: 'WildFire',
+        name: 'Wild Fire',
+        searchName: 'wild fire',
+        rarity: 'gold',
+        tags: ['burn'],
+      },
+      {
+        id: 111,
+        apiName: 'DeadlyPrecision',
+        name: 'Deadly Precision',
+        searchName: 'deadly precision',
+        rarity: 'gold',
+        tags: ['crit'],
+      },
     ],
     items: [
       { id: 1001, name: 'Deathcap', searchName: 'deathcap', gold: 2500, kind: 'legendary', tags: ['SpellDamage'] },
@@ -99,6 +123,25 @@ export function makeIntel(overrides: Partial<EnemyIntel['overall']> = {}): Enemy
       ...overrides,
     },
     teams: [],
+  };
+}
+
+export function makeResolvedPick(
+  overrides: Partial<import('@arena-brain/shared').PickRecord> = {},
+): import('@arena-brain/shared').PickRecord {
+  return {
+    seq: 0,
+    kind: 'augment',
+    round: 4,
+    roundConfidence: 'high',
+    candidates: [{ id: 108, name: 'Firebrand' }],
+    unknownSlotCount: 0,
+    resolvedId: 108,
+    resolvedName: 'Firebrand',
+    resolvedVia: 'elimination',
+    certainty: 0.9,
+    recordedAt: 0,
+    ...overrides,
   };
 }
 

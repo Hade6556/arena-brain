@@ -4,10 +4,11 @@ import type {
   ChampionStatPriors,
   EffectTag,
   EnemyIntel,
+  PickHistory,
   PlayerState,
 } from '@arena-brain/shared';
 import type { RosterInfo } from './roster.js';
-import { detectArchetype } from './archetype.js';
+import { anchorPickForTag, detectArchetype, pickedTagWeight } from './archetype.js';
 
 export interface EngineContext {
   intel: EnemyIntel | null;
@@ -28,6 +29,8 @@ export interface EngineContext {
     augments: Record<number, 'S' | 'A' | 'B' | 'C'>;
     items: Record<number, 'S' | 'A' | 'B' | 'C'>;
   };
+  /** Picks observed this match (items + augments/shards). Optional: absent = legacy. */
+  pickHistory?: PickHistory;
 }
 
 /**
@@ -100,6 +103,69 @@ const countSustain = (ctx: EngineContext): number =>
   enemyProfiles(ctx).filter((p) => p.hasSustainVamp === true || p.hasHeal === true).length;
 const countTanks = (ctx: EngineContext): number =>
   enemyProfiles(ctx).filter((p) => (p.classes ?? []).includes('Tank') || p.tank >= 0.6).length;
+
+interface PickTheme {
+  id: string;
+  tags: EffectTag[];
+  tagBoosts: Partial<Record<EffectTag, number>>;
+  /** themed fallback while the anchoring pick is still an unresolved set */
+  fallback: string;
+  /** broad tag families need more pick-weight before they commit a direction */
+  threshold: number;
+}
+
+const PICK_THEMES: PickTheme[] = [
+  {
+    id: 'picks-burn-build',
+    tags: ['burn', 'dot'],
+    tagBoosts: { burn: 12, dot: 10, ap: 4 },
+    fallback: 'Continues your burn build',
+    threshold: 0.85,
+  },
+  {
+    id: 'picks-crit-build',
+    tags: ['crit'],
+    tagBoosts: { crit: 12, ad: 5 },
+    fallback: 'Continues your crit build',
+    threshold: 0.85,
+  },
+  {
+    id: 'picks-onhit-build',
+    tags: ['onhit', 'attackspeed'],
+    tagBoosts: { onhit: 12, attackspeed: 6 },
+    fallback: 'Continues your on-hit build',
+    threshold: 0.85,
+  },
+  {
+    id: 'picks-ap-build',
+    tags: ['ap', 'magicpen'],
+    tagBoosts: { ap: 10, magicpen: 6 },
+    fallback: 'Continues your AP build',
+    threshold: 1.5,
+  },
+  {
+    id: 'picks-tank-build',
+    tags: ['tank', 'armor', 'mr', 'health', 'shield'],
+    tagBoosts: { tank: 12, armor: 8, mr: 8, health: 8, shield: 6, sustain: 6 },
+    fallback: 'Continues your unkillable build',
+    threshold: 1.5,
+  },
+];
+
+function pickThemeRules(): ContextRule[] {
+  return PICK_THEMES.map((theme) => ({
+    id: theme.id,
+    when: (ctx: EngineContext) => pickedTagWeight(ctx, theme.tags) >= theme.threshold,
+    tagBoosts: theme.tagBoosts,
+    reason: (ctx: EngineContext) => {
+      const anchor = anchorPickForTag(ctx, theme.tags);
+      if (anchor === null) return theme.fallback;
+      const round = anchor.round !== null ? ` (R${anchor.round} pick)` : ' pick';
+      return `Builds on ${anchor.name}${round}`;
+    },
+    priority: 2 as const,
+  }));
+}
 
 export const CONTEXT_RULES: ContextRule[] = [
   // ---- lobby aggregates (priority 3) ------------------------------------
@@ -197,6 +263,28 @@ export const CONTEXT_RULES: ContextRule[] = [
     reason: () => 'Fits your unkillable build',
     priority: 2,
   },
+  // ---- pick history (priority 2) ----------------------------------------
+  // The match's own picks are the strongest "what comes next" signal: a
+  // resolved pick (or a full candidate set sharing the theme) commits the
+  // build direction. Reasons NAME the anchor pick when one is resolved —
+  // "Builds on Firebrand (R4 pick)" — and fall back to themed wording while
+  // the pick is still a candidate set.
+  ...pickThemeRules(),
+  {
+    id: 'picks-ap-avoid-ad',
+    when: (ctx) => pickedTagWeight(ctx, ['ap', 'magicpen']) >= 1.5,
+    tagPenalties: { ad: 6, crit: 6 },
+    reason: () => 'Splits stats against your augment picks',
+    priority: 2,
+  },
+  {
+    id: 'picks-adcrit-avoid-ap',
+    when: (ctx) => pickedTagWeight(ctx, ['crit', 'ad']) >= 1.5,
+    tagPenalties: { ap: 6 },
+    reason: () => 'Splits stats against your augment picks',
+    priority: 2,
+  },
+
   // Own-build ANTI-synergy: a split-stat pick scores identically to neutral
   // without these — indistinguishable from "fine", which is exactly wrong.
   {

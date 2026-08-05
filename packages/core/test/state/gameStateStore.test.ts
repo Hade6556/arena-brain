@@ -27,6 +27,16 @@ describe('meaningfulDiff', () => {
     expect(meaningfulDiff(mkState({ players: [mkPlayer()] }), cur)).toBe(true);
   });
 
+  it('is true for an equal-length in-place item swap (anvil pick, no gold move)', () => {
+    const prev = mkState({
+      players: [mkPlayer({ items: [{ itemId: 3031, slot: 0, count: 1, price: 0 }] })],
+    });
+    const cur = mkState({
+      players: [mkPlayer({ items: [{ itemId: 6672, slot: 0, count: 1, price: 0 }] })],
+    });
+    expect(meaningfulDiff(prev, cur)).toBe(true);
+  });
+
   it('is true when a player level changed', () => {
     expect(
       meaningfulDiff(

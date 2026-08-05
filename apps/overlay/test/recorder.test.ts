@@ -58,6 +58,35 @@ describe('SessionRecorder', () => {
     }
   };
 
+  it('appendEvent writes custom-endpoint records without rescuing short sessions', () => {
+    const clock = fakeClock(50_000);
+    const recorder = new SessionRecorder({ rootDir: root, clock, captureFn: null });
+
+    // no session open yet: a no-op, never a crash
+    recorder.appendEvent('/arenabrain/pick', { hello: 1 });
+
+    tickN(recorder, clock, 3);
+    recorder.appendEvent('/arenabrain/pick', { record: { seq: 0 }, rawTexts: ['x'] });
+    recorder.end();
+
+    // 3 poll ticks + 1 pick event is still below the 10-record keep gate:
+    // pick events must not count, so the whole session is discarded
+    expect(readdirSync(root)).toHaveLength(0);
+
+    const recorder2 = new SessionRecorder({ rootDir: root, clock, captureFn: null });
+    tickN(recorder2, clock, 12);
+    recorder2.appendEvent('/arenabrain/pick', { record: { seq: 1 }, rawTexts: [] });
+    recorder2.end();
+
+    const dir = join(root, readdirSync(root)[0]!);
+    const lines = readFileSync(join(dir, 'game.jsonl'), 'utf8').trim().split('\n');
+    const picks = lines
+      .map((l) => JSON.parse(l) as ReplayRecord)
+      .filter((r) => r.endpoint === '/arenabrain/pick');
+    expect(picks).toHaveLength(1);
+    expect(picks[0]!.body).toMatchObject({ record: { seq: 1 } });
+  });
+
   it('writes a meta first line then replay records with monotonically increasing t', () => {
     const clock = fakeClock(50_000);
     const recorder = new SessionRecorder({ rootDir: root, clock, captureFn: null });

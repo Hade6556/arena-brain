@@ -5,6 +5,7 @@ export * from './types/offers.js';
 export * from './types/shards.js';
 export * from './types/tags.js';
 export * from './types/statPriors.js';
+export * from './types/pickHistory.js';
 export * from './types/viewModel.js';
 export * from './types/settings.js';
 export * from './types/replay.js';
