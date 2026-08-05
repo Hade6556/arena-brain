@@ -52,6 +52,10 @@ export const STAT_SHARDS: ShardInfo[] = [
   // detected" rawText at score-1 OCR confidence) and matched nothing.
   { id: 9_000_012, name: 'Lethality Shard', searchName: 'lethality shard', tags: ['armorpen', 'ad', 'statanvil'] },
   { id: 9_000_013, name: 'Critical Shard', searchName: 'critical shard', tags: ['crit', 'statanvil'] },
+  // Rare conditional shard (10+ stat anvils bought, no shop items): amplifies
+  // ALL current and future stat shards by a random 20-100%. Read live on
+  // 2026-08-04; effect verified against the LoL wiki Stat Bonus page.
+  { id: 9_000_014, name: 'Shardholder Value Shard', searchName: 'shardholder value shard', tags: ['statanvil', 'scaling', 'random'] },
 ];
 
 export function findShard(id: number): ShardInfo | undefined {
