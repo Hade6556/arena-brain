@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { IPC } from '@arena-brain/shared';
 import { createControlWindow, createOverlayWindow } from './windows.js';
 import { SettingsStore, registerSettingsIpc } from './settings.js';
+import { acquireSentinel, packagedAppRunning } from './singleInstance.js';
 import { Orchestrator } from './orchestrator.js';
 import { createAppTray, resolveTrayIconPath } from './tray.js';
 import { createLogger } from './log.js';
@@ -165,7 +166,51 @@ if (!gotLock) {
     tray = null;
   }
 
-  void app.whenReady().then(() => {
+  void app.whenReady().then(async () => {
+    // Cross-BUILD guard: requestSingleInstanceLock above only stops a second
+    // copy of the SAME install (same userData). The sentinel port + legacy
+    // process scan stop the packaged exe and the dev build from running over
+    // each other — two overlays overlap on screen and paint into each
+    // other's OCR regions.
+    const sentinel = await acquireSentinel();
+    const legacyRunning =
+      sentinel.status === 'acquired' && !app.isPackaged
+        ? await packagedAppRunning()
+        : sentinel.status === 'acquired' && app.isPackaged
+          ? await packagedAppRunning(process.pid)
+          : false;
+    if (sentinel.status === 'other-instance' || legacyRunning) {
+      logger.warn('main', 'another ArenaBrain is already running — quitting', {
+        sentinel: sentinel.status,
+        legacyRunning,
+      });
+      try {
+        dialog.showErrorBox(
+          'ArenaBrain is already running',
+          'Another ArenaBrain (a different install or the dev build) is already running.\n' +
+            'Two overlays fight over the same screen and corrupt each other’s card reads.\n' +
+            'Close the other one first.',
+        );
+      } catch {
+        // headless — the log line is enough
+      }
+      try {
+        sentinel.server?.close();
+      } catch {
+        // best effort
+      }
+      app.quit();
+      return;
+    }
+    if (sentinel.status === 'foreign-port') {
+      logger.warn(
+        'main',
+        'sentinel port busy with a non-ArenaBrain service — continuing without cross-build protection',
+      );
+    } else {
+      logger.info('main', 'cross-build single-instance sentinel acquired');
+    }
+
     try {
       const settings = new SettingsStore();
       registerSettingsIpc(settings);
