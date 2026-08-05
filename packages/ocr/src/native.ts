@@ -18,6 +18,8 @@ export {
   CallbackCaptureSource,
   rawFrameToPng,
 } from './capture/nodeScreenshotsSource.js';
-export { dHash, hamming } from './iconHash.js';
+export { dHash, dHashRaw, hamming } from './iconHash.js';
+export { readTray, TRAY_ACCEPT_DIST, TRAY_MARGIN } from './trayReader.js';
+export type { IconHashEntry, TrayCellRead, TrayRead } from './trayReader.js';
 export { OfferScanner } from './scanner.js';
 export type { ScannerDeps } from './scanner.js';

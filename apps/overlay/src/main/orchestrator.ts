@@ -17,6 +17,7 @@ import {
   buildViewModel,
   CachedStatsProvider,
   loadCatalogsFromSnapshotDir,
+  loadAugmentIconHashes,
   deriveRoster,
   extractChampSelectPicks,
   findLockfile,
@@ -197,6 +198,10 @@ export class Orchestrator {
 
   /** Banner OCR is throttled independently of the offer scan cadence. */
   private lastBannerScanAt = Number.NEGATIVE_INFINITY;
+  /** HUD augment-tray hashing, throttled the same way (visible all game). */
+  private lastTrayReadAt = Number.NEGATIVE_INFINITY;
+  private trayHashes: Array<{ id: number; hash: string }> | null = null;
+  private lastTrayOwnedKey = '';
 
   /**
    * Pending end-of-game reset. The Live Client poller has NO hysteresis — a
@@ -313,6 +318,16 @@ export class Orchestrator {
       this.logger.error('catalogs', `static catalogs missing at ${dir} — run fetch-static`, err);
       this.pushToast('Static catalogs missing — run fetch-static');
     } else {
+      // Optional: absent until build-icon-hashes has run; the tray reader
+      // simply stays off without it.
+      const iconHashes = loadAugmentIconHashes(dir);
+      this.trayHashes = iconHashes?.entries ?? null;
+      if (iconHashes !== null) {
+        this.logger.info('picks', 'augment icon hashes loaded', {
+          entries: iconHashes.entries.length,
+          patch: iconHashes.patch,
+        });
+      }
       this.logger.info('catalogs', 'catalogs loaded', {
         dir,
         patch: catalogs.patch,
@@ -611,6 +626,8 @@ export class Orchestrator {
       this.logger.warn('session', 'pick tracker reset failed', err);
     }
     this.appendedResolvedSeqs.clear();
+    this.lastTrayReadAt = Number.NEGATIVE_INFINITY;
+    this.lastTrayOwnedKey = '';
     this.duoChampionId = null;
     this.lastChampSelectSelfId = null;
     this.champTiers = null;
@@ -1249,6 +1266,7 @@ export class Orchestrator {
       }
 
       await this.maybeScanBanner(scanner, frame);
+      await this.maybeReadTray(frame);
     } catch (err) {
       this.ocrStatus = 'degraded';
       this.warnThrottled('scan', 'ocr', 'probe tick failed', err);
@@ -1380,6 +1398,42 @@ export class Orchestrator {
       }
     } catch (err) {
       this.warnThrottled('banner', 'ocr', 'round banner scan failed', err);
+    }
+  }
+
+  /**
+   * Hash the HUD augment tray against the precomputed asset hashes — the
+   * authoritative "you own these augments" signal (visible ALL game, not just
+   * in shop). Uses the probe's frame: zero extra capture. Silent no-op until
+   * both the hash index and the augmentTray preset region exist.
+   */
+  private async maybeReadTray(frame: RawFrame): Promise<void> {
+    const native = this.ocrNative;
+    const hashes = this.trayHashes;
+    if (native === null || hashes === null) return;
+    const now = this.clock.now();
+    if (now - this.lastTrayReadAt < 2_000) return;
+    this.lastTrayReadAt = now;
+    try {
+      const read = await native.readTray(frame, this.regionPreset, hashes);
+      if (read === null || read.ownedIds.length === 0) return;
+      const key = [...read.ownedIds].sort((a, b) => a - b).join(',');
+      if (key !== this.lastTrayOwnedKey) {
+        this.lastTrayOwnedKey = key;
+        this.logger.info('picks', 'tray read', {
+          owned: read.ownedIds,
+          cells: read.cells.map((c) => ({ cell: c.cell, id: c.id, d: c.distance })),
+        });
+      }
+      if (this.pickTracker?.observeTray(read.ownedIds) === true) {
+        this.appendLatestPickEvent();
+        if (this.lastGs) {
+          this.runEngine(this.lastGs);
+          this.publish();
+        }
+      }
+    } catch (err) {
+      this.warnThrottled('tray', 'picks', 'tray read failed', err);
     }
   }
 

@@ -75,6 +75,10 @@ export class TesseractOcrEngine implements OcrEngine {
 
   async recognizeLine(png: Buffer): Promise<{ text: string; confidence: number }> {
     const job = this.scheduler.addJob('recognize', png);
+    // The losing race branch can reject AFTER dispose (tesseract internals
+    // touch the terminated worker while draining the queue) — swallow it so
+    // it never surfaces as an unhandled rejection.
+    job.catch(() => {});
     const { data } =
       this.terminated === null ? await job : await Promise.race([job, this.terminated]);
     return { text: data.text.trim(), confidence: data.confidence / 100 };
