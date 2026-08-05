@@ -7,6 +7,7 @@ import { buildCatalogs, saveCatalogs, transformToPriors } from '@arena-brain/cor
 import type { ChampionStatPriors } from '@arena-brain/shared';
 
 import { parseCliArgs } from './args.js';
+import { fetchAugmentIcons, iconTargets } from './icons.js';
 import {
   fetchCdragonArena,
   fetchDdragonChampionFull,
@@ -109,6 +110,18 @@ async function main(): Promise<void> {
   saveCatalogs(outDir, catalogs, Date.now());
   bytes += Buffer.byteLength(JSON.stringify(catalogs));
 
+  // Opt-in icon download for the tray dHash index. Explicitly requested, so it
+  // runs even under --offline (skip-existing makes re-runs nearly free); only
+  // augments present in the just-built snapshot are fetched.
+  let iconLine = '';
+  if (args.icons) {
+    const targets = iconTargets(catalogs.augments);
+    const icons = await fetchAugmentIcons(targets, path.join(RAW_DIR, 'icons', 'augments'));
+    iconLine =
+      ` icons=${icons.fetched}+${icons.skipped}skip` +
+      (icons.failed > 0 ? `/${icons.failed}FAILED(${icons.failures.join(',')})` : '');
+  }
+
   const opggAll = shapeOpggAll(bundle.opggAll);
   const opggAllJson = JSON.stringify(opggAll);
   await writeFile(path.join(outDir, 'opgg-all.json'), opggAllJson, 'utf8');
@@ -177,7 +190,7 @@ async function main(): Promise<void> {
     `[fetch-static] patch=${catalogs.patch} augments=${catalogs.augments.length} ` +
       `items=${catalogs.items.length} champions=${catalogs.champions.length} ` +
       `opggChampions=${opggAll.data.length} champSnapshots=${snapshots} ` +
-      `priors=${priorCount} bytes=${bytes} out=${outDir} offline=${args.offline}`,
+      `priors=${priorCount} bytes=${bytes} out=${outDir} offline=${args.offline}${iconLine}`,
   );
 }
 

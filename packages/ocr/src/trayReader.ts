@@ -6,13 +6,20 @@ import { cropRaw } from './rawImage.js';
  * HUD augment-tray reader: the picked-augment icons live in a small fixed
  * grid bottom-left of the ability bar for the whole match. Each cell is
  * cropped from the probe loop's EXISTING frame (zero extra capture), dHashed,
- * and matched against the precomputed asset-hash index — an authoritative
- * "you own these augments" read that resolves pick candidate sets exactly.
+ * and matched against the precomputed asset-hash index.
  *
- * Dual threshold like the fuzzy-text matcher: a cell only counts when its
- * best match is close (ACCEPT) AND clearly beats the runner-up (MARGIN).
- * Empty cells and cooldown-obscured icons land far outside ACCEPT and read
- * as null — a miss, never a wrong augment.
+ * CDragon reuses icon artwork across augments (42 duplicate groups in the
+ * 16.15 catalog), so a hash identifies an ARTWORK GROUP, not always a single
+ * augment — cells therefore report the full id group and the margin is
+ * measured against the nearest DISTINCT hash (identical-hash siblings are
+ * the same match, not competition).
+ *
+ * Thresholds from the calibration corpus (11 filled + 3 empty frames, then a
+ * 469-frame full-session sweep): filled cells match at d<=12 (one
+ * flare-clipped column flickers to 13-15), the empty/placeholder floor sits
+ * at d>=18 with zero false matches. ACCEPT 12 / distinct-MARGIN 2 never
+ * false-fired; accumulation across reads (the tracker only ever ADDS
+ * resolutions) absorbs the flicker rather than loosening toward the floor.
  */
 
 export interface IconHashEntry {
@@ -22,19 +29,21 @@ export interface IconHashEntry {
 
 export interface TrayCellRead {
   cell: number;
-  /** matched augment id, or null when the cell is empty/unreadable */
-  id: number | null;
+  /** artwork group of the best match — the owned augment is ONE of these */
+  ids: number[];
   distance: number;
+  /** distance gap to the nearest DISTINCT hash */
   margin: number;
 }
 
 export interface TrayRead {
-  ownedIds: number[];
+  /** one entry per accepted cell: the artwork-group of ids it may be */
+  ownedGroups: number[][];
   cells: TrayCellRead[];
 }
 
 export const TRAY_ACCEPT_DIST = 12;
-export const TRAY_MARGIN = 4;
+export const TRAY_MARGIN = 2;
 
 export interface TrayReadOptions {
   acceptDist?: number;
@@ -53,38 +62,44 @@ export async function readTray(
   const margin = opts?.margin ?? TRAY_MARGIN;
 
   const reads: TrayCellRead[] = [];
-  const ownedIds: number[] = [];
+  const ownedGroups: number[][] = [];
+  const seenGroups = new Set<string>();
+
   for (let i = 0; i < cells.length; i++) {
     const region = cells[i];
     if (region === undefined) continue;
     try {
       const hash = await dHashRaw(cropRaw(frame, region));
-      let bestId: number | null = null;
+      let bestHash: string | null = null;
       let best = Number.POSITIVE_INFINITY;
-      let second = Number.POSITIVE_INFINITY;
+      let secondDistinct = Number.POSITIVE_INFINITY;
       for (const entry of entries) {
         const d = hamming(hash, entry.hash);
         if (d < best) {
-          second = best;
+          if (bestHash !== null && entry.hash !== bestHash) secondDistinct = best;
           best = d;
-          bestId = entry.id;
-        } else if (d < second) {
-          second = d;
+          bestHash = entry.hash;
+        } else if (entry.hash !== bestHash && d < secondDistinct) {
+          secondDistinct = d;
         }
       }
-      const cellMargin = second - best;
-      const accepted = bestId !== null && best <= acceptDist && cellMargin >= margin;
-      reads.push({
-        cell: i,
-        id: accepted ? bestId : null,
-        distance: best,
-        margin: cellMargin,
-      });
-      if (accepted && bestId !== null && !ownedIds.includes(bestId)) ownedIds.push(bestId);
+      const cellMargin = secondDistinct - best;
+      const accepted = bestHash !== null && best <= acceptDist && cellMargin >= margin;
+      const group = accepted
+        ? entries.filter((e) => e.hash === bestHash).map((e) => e.id)
+        : [];
+      reads.push({ cell: i, ids: group, distance: best, margin: cellMargin });
+      if (accepted && group.length > 0) {
+        const key = [...group].sort((a, b) => a - b).join(',');
+        if (!seenGroups.has(key)) {
+          seenGroups.add(key);
+          ownedGroups.push(group);
+        }
+      }
     } catch {
       // one unreadable cell must not kill the read
-      reads.push({ cell: i, id: null, distance: Number.POSITIVE_INFINITY, margin: 0 });
+      reads.push({ cell: i, ids: [], distance: Number.POSITIVE_INFINITY, margin: 0 });
     }
   }
-  return { ownedIds, cells: reads };
+  return { ownedGroups, cells: reads };
 }

@@ -62,21 +62,39 @@ describe('readTray', () => {
 
     const read = await readTray(frame, preset, entries);
     expect(read).not.toBeNull();
-    expect(read!.ownedIds.sort()).toEqual([501, 502]);
+    expect(read!.ownedGroups.flat().sort()).toEqual([501, 502]);
     const cell2 = read!.cells.find((c) => c.cell === 2)!;
-    expect(cell2.id).toBeNull();
+    expect(cell2.ids).toEqual([]);
   });
 
-  it('rejects an ambiguous match (two entries equally close)', async () => {
+  it('identical-hash entries form ONE artwork group, not an ambiguous rejection', async () => {
+    // CDragon reuses icon files across augments — same hash = same artwork,
+    // and the cell legitimately matches the whole group.
     const frame = mkFrame();
     paint(frame, TRAY[0]!, 1);
     const hash = await dHashRaw(cropRaw(frame, TRAY[0]!));
     const read = await readTray(frame, preset, [
       { id: 501, hash },
-      { id: 502, hash }, // identical — margin 0 must reject
+      { id: 502, hash },
+      { id: 503, hash: 'ffffffffffffffff' },
     ]);
-    expect(read!.cells[0]!.id).toBeNull();
-    expect(read!.ownedIds).toEqual([]);
+    expect(read!.cells[0]!.ids.sort()).toEqual([501, 502]);
+    expect(read!.ownedGroups).toHaveLength(1);
+  });
+
+  it('rejects a near-tie against a DISTINCT hash (margin below threshold)', async () => {
+    const frame = mkFrame();
+    paint(frame, TRAY[0]!, 1);
+    const hash = await dHashRaw(cropRaw(frame, TRAY[0]!));
+    // flip one bit of the winning hash: a distinct competitor at distance 1
+    const flipped =
+      (parseInt(hash[0]!, 16) ^ 1).toString(16) + hash.slice(1);
+    const read = await readTray(frame, preset, [
+      { id: 501, hash },
+      { id: 502, hash: flipped },
+    ]);
+    expect(read!.cells[0]!.ids).toEqual([]);
+    expect(read!.ownedGroups).toEqual([]);
   });
 
   it('returns null without tray regions or hash entries', async () => {

@@ -610,16 +610,17 @@ export class Orchestrator {
    */
   private onGameOver(): void {
     this.logger.info('session', 'game over — resetting per-game state');
+    // A still-published probe-corroborated offer at game end was acted on —
+    // flush it BEFORE the round tracker resets, or the record gets stamped
+    // with the post-reset fallback round instead of the actual final round.
+    // (The recorder is already closed by now, so this record is log-only.)
+    if (this.offer !== null && this.probeSawOffer) this.recordPick(this.offer);
     try {
       this.roundTracker?.reset();
       this.phase?.reset();
     } catch (err) {
       this.logger.warn('session', 'session reset failed', err);
     }
-    // A still-published probe-corroborated offer at game end was acted on —
-    // flush it before the reset drops the tracker's state. (The recorder is
-    // already closed by now, so this final record is memory/log-only.)
-    if (this.offer !== null && this.probeSawOffer) this.recordPick(this.offer);
     try {
       this.pickTracker?.reset();
     } catch (err) {
@@ -1338,7 +1339,7 @@ export class Orchestrator {
         });
         const event: PickReplayEvent = {
           record,
-          rawTexts: offer.slots.map((s) => s.rawText),
+          rawTexts: record.rawTexts ?? offer.slots.map((s) => s.rawText),
         };
         this.recorder?.appendEvent('/arenabrain/pick', event);
         if (record.resolvedVia !== 'unresolved') this.appendedResolvedSeqs.add(record.seq);
@@ -1356,6 +1357,15 @@ export class Orchestrator {
   private appendLatestPickEvent(): void {
     const tracker = this.pickTracker;
     if (tracker === null) return;
+    // Tombstones first: a reappearing-offer merge retracted a false clear the
+    // JSONL may already carry — without this, offline consumers double-count.
+    for (const removed of tracker.drainRemoved()) {
+      this.recorder?.appendEvent('/arenabrain/pick', {
+        record: removed,
+        rawTexts: removed.rawTexts ?? [],
+        removed: true,
+      } satisfies PickReplayEvent);
+    }
     for (const record of tracker.history.picks) {
       if (record.resolvedVia === 'unresolved') continue;
       if (this.appendedResolvedSeqs.has(record.seq)) continue;
@@ -1372,7 +1382,10 @@ export class Orchestrator {
             ? record.engineTopId === record.resolvedId
             : null,
       });
-      this.recorder?.appendEvent('/arenabrain/pick', { record, rawTexts: [] });
+      this.recorder?.appendEvent('/arenabrain/pick', {
+        record,
+        rawTexts: record.rawTexts ?? [],
+      } satisfies PickReplayEvent);
     }
   }
 
@@ -1416,16 +1429,19 @@ export class Orchestrator {
     this.lastTrayReadAt = now;
     try {
       const read = await native.readTray(frame, this.regionPreset, hashes);
-      if (read === null || read.ownedIds.length === 0) return;
-      const key = [...read.ownedIds].sort((a, b) => a - b).join(',');
+      if (read === null || read.ownedGroups.length === 0) return;
+      const key = read.ownedGroups
+        .map((g) => [...g].sort((a, b) => a - b).join('+'))
+        .sort()
+        .join(',');
       if (key !== this.lastTrayOwnedKey) {
         this.lastTrayOwnedKey = key;
         this.logger.info('picks', 'tray read', {
-          owned: read.ownedIds,
-          cells: read.cells.map((c) => ({ cell: c.cell, id: c.id, d: c.distance })),
+          groups: read.ownedGroups,
+          cells: read.cells.map((c) => ({ cell: c.cell, ids: c.ids, d: c.distance })),
         });
       }
-      if (this.pickTracker?.observeTray(read.ownedIds) === true) {
+      if (this.pickTracker?.observeTray(read.ownedGroups) === true) {
         this.appendLatestPickEvent();
         if (this.lastGs) {
           this.runEngine(this.lastGs);

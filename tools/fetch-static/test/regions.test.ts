@@ -21,6 +21,7 @@ describe('data/regions/16x9.json', () => {
     expect(preset.regions.cardFrame).toHaveLength(3);
     expect(preset.regions.cardInterior).toHaveLength(3);
     expect(preset.regions.roundBanner).toHaveLength(1);
+    expect(preset.regions.augmentTray).toHaveLength(6);
   });
 
   it('all fractions are within 0..1 and rects stay on screen', () => {

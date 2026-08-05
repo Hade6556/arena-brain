@@ -10,7 +10,7 @@ import type {
 } from '@arena-brain/shared';
 
 /*
- * Match-scoped pick memory. Three resolution mechanisms, descending certainty:
+ * Match-scoped pick memory. Resolution mechanisms, descending certainty:
  *   inventory diff (items, 1.0) — the added itemId is in the candidate set
  *   tray hash     (augments, 1.0) — the HUD augment tray literally shows it
  *   elimination   (augments, 0.9) — a picked augment is never re-offered, so
@@ -30,7 +30,7 @@ const CERTAINTY_INVENTORY = 1.0;
 const CERTAINTY_TRAY = 1.0;
 const CERTAINTY_ELIMINATION = 0.9;
 const CERTAINTY_STATS = 0.85;
-/** Item adds / stat deltas this long after (or before) a clear still belong to it. */
+/** Item adds / stat deltas this close to a clear (either side) belong to it. */
 const RESOLUTION_WINDOW_MS = 10_000;
 /** Item additions remembered this long (probe hysteresis lags the actual click ~1s). */
 const ITEM_ADD_MEMORY_MS = 15_000;
@@ -79,6 +79,13 @@ interface TrackedPick {
   round: number | null;
   roundConfidence: RoundConfidence;
   candidates: Map<number, string>;
+  /**
+   * The candidate set AS CLEARED, before elimination narrowed it. The
+   * reappearing-offer merge compares against this: a re-shown (possibly
+   * partially re-read) offer is a subset of the original triple, while a
+   * genuinely new offer virtually always carries at least one fresh id.
+   */
+  originalIds: Set<number>;
   unknownSlotCount: number;
   resolvedId?: number;
   resolvedName?: string;
@@ -86,6 +93,7 @@ interface TrackedPick {
   certainty: number;
   engineTopId?: number;
   engineTopName?: string;
+  rawTexts: string[];
   recordedAt: number;
 }
 
@@ -130,6 +138,8 @@ export class PickTracker {
   readonly #clock: Clock;
   #seq = 0;
   #records: TrackedPick[] = [];
+  /** Records deleted by the reappearing-offer merge — tombstones for the JSONL. */
+  #removed: PickRecord[] = [];
 
   // Baseline at the moment the (last) offer was published — the pick lands
   // BEFORE the probe-hysteresis clear signal, so deltas measure from here.
@@ -157,6 +167,13 @@ export class PickTracker {
     };
   }
 
+  /** Records retracted since the last call (reappearing-offer merges). */
+  drainRemoved(): PickRecord[] {
+    const out = this.#removed;
+    this.#removed = [];
+    return out;
+  }
+
   /**
    * New game: drop everything. Without this, game 2 inherits game 1's picks —
    * and stale elimination sets would silently "resolve" against the new
@@ -165,6 +182,7 @@ export class PickTracker {
   reset(): void {
     this.#seq = 0;
     this.#records = [];
+    this.#removed = [];
     this.#statsAtPublish = null;
     this.#itemsAtPublish = null;
     this.#levelAtPublish = null;
@@ -176,8 +194,8 @@ export class PickTracker {
 
   /**
    * A new/changed offer is on screen (key change in the orchestrator).
-   * Snapshots the pre-pick baseline, merges a re-shown identical offer, and
-   * runs the elimination pass. Returns true when any record narrowed/resolved.
+   * Snapshots the pre-pick baseline, merges a re-shown offer, and runs the
+   * elimination pass. Returns true when any record narrowed/resolved/merged.
    */
   observeOfferPublished(offer: DetectedOffer, gs: GameState | null): boolean {
     if (gs !== null) {
@@ -191,13 +209,19 @@ export class PickTracker {
     const ids = candidateIds(offer);
     if (offer.kind !== 'augment' || ids.size === 0) return false;
 
-    // Re-shown identical offer (combat timeout without a pick, probe blip):
-    // the SAME logical choice is back — drop the stale record; the eventual
-    // trusted clear re-records it with the then-current round. Must run
-    // before elimination or the offer would erase its own candidates.
+    // Re-shown offer (combat timeout without a pick, probe blip): the SAME
+    // logical choice is back — drop the stale record; the eventual trusted
+    // clear re-records it with the then-current round. SUBSET of the
+    // original triple, not exact equality: a partial 2/3 re-read of the same
+    // on-screen offer must merge too, or it would strike the blip record's
+    // own candidates and fabricate a phantom "pick" at 0.9. A genuinely new
+    // offer virtually always contains a fresh id (pool of ~200), and
+    // err-toward-merge is the safe direction — it drops a record instead of
+    // inventing a pick. Must run before elimination.
     const latest = this.#latestUnresolvedAugment();
-    if (latest !== undefined && sameIdSet(latest.candidates, ids)) {
+    if (latest !== undefined && [...ids.keys()].every((id) => latest.originalIds.has(id))) {
       this.#records = this.#records.filter((r) => r.seq !== latest.seq);
+      this.#removed.push(this.#freeze(latest));
       return true;
     }
 
@@ -232,7 +256,10 @@ export class PickTracker {
     const ids = candidateIds(offer);
     if (ids.size === 0) return false;
 
-    // Double-clear churn: identical set again within the window → refresh.
+    // Double-clear churn: identical set again within the window → refresh the
+    // record AND re-arm resolution — the first clear may have been a blip
+    // that consumed the awaiting slot; without re-arming, the REAL pick's
+    // inventory add / stat delta would never settle this record.
     const last = this.#records[this.#records.length - 1];
     if (
       last !== undefined &&
@@ -244,6 +271,7 @@ export class PickTracker {
       last.recordedAt = now;
       last.round = info.round;
       last.roundConfidence = info.roundConfidence;
+      this.#armResolution(last, now);
       return false;
     }
 
@@ -253,42 +281,56 @@ export class PickTracker {
       round: info.round,
       roundConfidence: info.roundConfidence,
       candidates: ids,
+      originalIds: new Set(ids.keys()),
       unknownSlotCount: unknownSlots(offer),
       resolvedVia: 'unresolved',
       certainty: 0,
       ...(info.engineTop !== undefined
         ? { engineTopId: info.engineTop.id, engineTopName: info.engineTop.name }
         : {}),
+      rawTexts: offer.slots.map((s) => s.rawText),
       recordedAt: now,
     };
     record.certainty = this.#unresolvedCertainty(record);
     this.#records.push(record);
+    if (offer.kind !== 'augment') this.#armResolution(record, now);
+    return true;
+  }
 
-    if (offer.kind === 'augment') return true;
-
-    if (offer.kind === 'stat-anvil') {
+  /** Try immediate inventory resolution, else arm the post-clear wait. */
+  #armResolution(record: TrackedPick, now: number): void {
+    if (record.kind === 'augment') return;
+    if (record.kind === 'stat-anvil') {
       this.#awaitingSeq = record.seq;
       this.#awaitingUntil = now + RESOLUTION_WINDOW_MS;
-      return true;
+      return;
     }
-
     // Item-shaped offers: the buy may already be visible (click precedes the
     // probe-hysteresis clear by ~1s), else wait for the next few ticks.
-    const add = this.#recentItemAdds.find(
-      (a) => now - a.at <= RESOLUTION_WINDOW_MS && ids.has(a.itemId),
+    const idx = this.#recentItemAdds.findIndex(
+      (a) => now - a.at <= RESOLUTION_WINDOW_MS && record.candidates.has(a.itemId),
     );
-    if (add !== undefined) {
-      this.#resolve(record, add.itemId, ids.get(add.itemId)!, 'inventory', CERTAINTY_INVENTORY);
+    if (idx >= 0) {
+      const add = this.#recentItemAdds[idx]!;
+      // consume the add: one purchase resolves at most one record
+      this.#recentItemAdds.splice(idx, 1);
+      this.#resolve(
+        record,
+        add.itemId,
+        record.candidates.get(add.itemId)!,
+        'inventory',
+        CERTAINTY_INVENTORY,
+      );
     } else {
       this.#awaitingSeq = record.seq;
       this.#awaitingUntil = now + RESOLUTION_WINDOW_MS;
     }
-    return true;
   }
 
   /**
    * Every poll tick, from the raw feed (not the store's gated change event).
-   * Detects item additions and settles pending stat/inventory waits.
+   * Detects item additions AND removals (an undone buy must not resolve a
+   * later offer) and settles pending stat/inventory waits.
    */
   observeGameState(gs: GameState): boolean {
     const now = this.#clock.now();
@@ -296,11 +338,17 @@ export class PickTracker {
     let changed = false;
 
     if (this.#lastItems !== null && !sameMultiset(items, this.#lastItems)) {
-      const remaining = [...this.#lastItems];
+      const removed = [...this.#lastItems];
       for (const id of items) {
-        const idx = remaining.indexOf(id);
-        if (idx >= 0) remaining.splice(idx, 1);
+        const idx = removed.indexOf(id);
+        if (idx >= 0) removed.splice(idx, 1);
         else this.#recentItemAdds.push({ itemId: id, at: now });
+      }
+      // Removals (undo/sell): a pending add for a vanished item is stale
+      // evidence — drop one pending add per removed instance.
+      for (const id of removed) {
+        const idx = this.#recentItemAdds.findIndex((a) => a.itemId === id);
+        if (idx >= 0) this.#recentItemAdds.splice(idx, 1);
       }
     }
     this.#lastItems = items;
@@ -313,8 +361,16 @@ export class PickTracker {
       if (awaiting.kind === 'stat-anvil') {
         changed = this.#tryStatsResolution(awaiting, gs) || changed;
       } else {
-        const add = this.#recentItemAdds.find((a) => awaiting.candidates.has(a.itemId));
-        if (add !== undefined) {
+        // symmetric window: the add must sit within RESOLUTION_WINDOW_MS of
+        // the clear on EITHER side (the memory buffer outlives the window)
+        const idx = this.#recentItemAdds.findIndex(
+          (a) =>
+            awaiting.candidates.has(a.itemId) &&
+            Math.abs(a.at - awaiting.recordedAt) <= RESOLUTION_WINDOW_MS,
+        );
+        if (idx >= 0) {
+          const add = this.#recentItemAdds[idx]!;
+          this.#recentItemAdds.splice(idx, 1);
           this.#resolve(
             awaiting,
             add.itemId,
@@ -331,12 +387,13 @@ export class PickTracker {
   }
 
   /**
-   * Layer 2: the HUD augment tray was read — `ownedIds` are augments the
-   * player certainly owns. Attribute each unexplained owned id to the single
-   * unresolved record that can explain it; iterate to a fixpoint because one
-   * attribution can disambiguate the next.
+   * Layer 2: the HUD augment tray was read. CDragon reuses icon artwork, so
+   * each entry is an ARTWORK GROUP — the player certainly owns ONE augment
+   * per group, identity ambiguous within it. A group resolves a record only
+   * when exactly one (record, candidate) pairing can explain it; iterate to
+   * a fixpoint because one attribution can disambiguate the next.
    */
-  observeTray(ownedIds: number[]): boolean {
+  observeTray(ownedGroups: number[][]): boolean {
     let changed = false;
     for (let pass = 0; pass < 4; pass++) {
       const attributed = new Set(
@@ -345,17 +402,18 @@ export class PickTracker {
           .map((r) => r.resolvedId!),
       );
       let progressed = false;
-      for (const owned of ownedIds) {
-        if (attributed.has(owned)) continue;
-        const holders = this.#records.filter(
-          (r) =>
-            r.kind === 'augment' &&
-            r.resolvedVia === 'unresolved' &&
-            r.candidates.has(owned),
-        );
-        if (holders.length !== 1) continue;
-        const record = holders[0]!;
-        this.#resolve(record, owned, record.candidates.get(owned)!, 'tray', CERTAINTY_TRAY);
+      for (const group of ownedGroups) {
+        if (group.some((id) => attributed.has(id))) continue;
+        const pairs: Array<{ record: TrackedPick; id: number }> = [];
+        for (const record of this.#records) {
+          if (record.kind !== 'augment' || record.resolvedVia !== 'unresolved') continue;
+          for (const id of group) {
+            if (record.candidates.has(id)) pairs.push({ record, id });
+          }
+        }
+        if (pairs.length !== 1) continue;
+        const { record, id } = pairs[0]!;
+        this.#resolve(record, id, record.candidates.get(id)!, 'tray', CERTAINTY_TRAY);
         progressed = true;
         changed = true;
       }
@@ -461,6 +519,7 @@ export class PickTracker {
       ...(record.engineTopId !== undefined
         ? { engineTopId: record.engineTopId, engineTopName: record.engineTopName! }
         : {}),
+      rawTexts: [...record.rawTexts],
       recordedAt: record.recordedAt,
     };
   }

@@ -59,16 +59,31 @@ function pickCarriesTag(ctx: EngineContext, kind: PickRecord['kind'], id: number
 }
 
 /**
- * Certainty-weighted count of PICKS (augments + shards) carrying any of
- * `tags`. Counted per pick, not per tag: a pick tagged [tank, armor] adds ~1.
+ * Shard picks are direction hints, not build commitments (shard tags exist
+ * for demand-side ranking — see shards.ts), so they count at half weight: one
+ * shard alone cannot fire a continuation rule, two agreeing shards can.
+ */
+const SHARD_PICK_WEIGHT = 0.5;
+
+/**
+ * Certainty-weighted count of AUGMENT and SHARD picks carrying any of `tags`.
+ * Item-kind picks are deliberately EXCLUDED: the purchased item already
+ * counts through the inventory (countItemsTagged / myItemTagCount), and
+ * counting its pick record again would double it — an anvil-acquired item
+ * would commit an archetype a shop-bought identical item would not.
+ * Counted per pick, not per tag: a pick tagged [tank, armor] adds ~1.
  * Resolved pick: + its certainty. Unresolved: each matching candidate adds
  * 1/(candidates + unknownSlots). Neutral (0) without pickHistory.
  */
 export function pickedTagWeight(ctx: EngineContext, tags: EffectTag[]): number {
   let weight = 0;
   for (const pick of ctx.pickHistory?.picks ?? []) {
+    if (pick.kind !== 'augment' && pick.kind !== 'stat-anvil') continue;
+    const kindScale = pick.kind === 'stat-anvil' ? SHARD_PICK_WEIGHT : 1;
     if (pick.resolvedId !== undefined) {
-      if (pickCarriesTag(ctx, pick.kind, pick.resolvedId, tags)) weight += pick.certainty;
+      if (pickCarriesTag(ctx, pick.kind, pick.resolvedId, tags)) {
+        weight += kindScale * pick.certainty;
+      }
       continue;
     }
     const options = pick.candidates.length + pick.unknownSlotCount;
@@ -76,7 +91,7 @@ export function pickedTagWeight(ctx: EngineContext, tags: EffectTag[]): number {
     const matching = pick.candidates.filter((c) =>
       pickCarriesTag(ctx, pick.kind, c.id, tags),
     ).length;
-    weight += matching / options;
+    weight += (kindScale * matching) / options;
   }
   return weight;
 }
@@ -87,13 +102,16 @@ export interface PickAnchor {
 }
 
 /**
- * The highest-certainty RESOLVED pick carrying one of `tags` — the pick a
- * reason line may NAME. Resolved only: a 1-in-3 guess must never be quoted
- * back at the player as fact.
+ * The highest-certainty RESOLVED AUGMENT pick carrying one of `tags` — the
+ * pick a reason line may NAME. Resolved only: a 1-in-3 guess must never be
+ * quoted back at the player as fact. Augments only: "Builds on Critical
+ * Shard" reads as nonsense (shards are stat dust, not build anchors), and
+ * item picks already speak through the own-build/inventory reasons.
  */
 export function anchorPickForTag(ctx: EngineContext, tags: EffectTag[]): PickAnchor | null {
   let best: PickRecord | null = null;
   for (const pick of ctx.pickHistory?.picks ?? []) {
+    if (pick.kind !== 'augment') continue;
     if (pick.resolvedId === undefined || pick.resolvedName === undefined) continue;
     if (!pickCarriesTag(ctx, pick.kind, pick.resolvedId, tags)) continue;
     if (best === null || pick.certainty > best.certainty) best = pick;

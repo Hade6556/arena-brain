@@ -41,6 +41,8 @@ export interface PickRecord {
   /** the engine's #1 recommendation when the offer cleared — did they take it? */
   engineTopId?: number;
   engineTopName?: string;
+  /** raw OCR text of every slot at clear time — offline label-checking */
+  rawTexts?: string[];
   recordedAt: number;
 }
 
@@ -54,4 +56,10 @@ export interface PickReplayEvent {
   record: PickRecord;
   /** raw OCR text of every slot at clear time — offline label-checking */
   rawTexts: string[];
+  /**
+   * True when this seq was retracted (the reappearing-offer merge decided the
+   * earlier record was a false clear). Offline consumers take the latest
+   * event per seq; a tombstone means "drop this seq entirely".
+   */
+  removed?: boolean;
 }

@@ -15,7 +15,16 @@
     "Card name centers: x = 604 / 959 / 1313 px (pitch 354.5px).",
     "cardFrame/cardInterior are the offer-probe rects (packages/ocr/src/probe.ts):",
     "frame = silver card top edge (280x6px at x=470/824/1178, y=184), interior = flat",
-    "card body (90x50px at x=560/914/1268, y=585). Same card geometry as the names."
+    "card body (90x50px at x=560/914/1268, y=585). Same card geometry as the names.",
+    "augmentTray = the 3x2 picked-augment tile grid bottom-left of the ability bar,",
+    "auto-calibrated by packages/ocr/scripts/calibrate-tray.ts (dHash matching vs",
+    "augment-icon-hashes.json) over recordings 20260804-095528 shots",
+    "300440/1199437/1368717/1411559, 20260804-113248 shots 337100/720548/1019719,",
+    "20260804-122509 shots 299861/733205/837273/862684 (+ empty-tray sanity frames",
+    "095528/108563, 113248/164488, 113248/179729). 34px tiles at x=568/609/650,",
+    "y=995/1036 (41px pitch); each rect is the TOP 80% of its tile (34x27px) so the",
+    "star pips / portrait flare in the bottom band stay out of the hash — the icon",
+    "index (build-icon-hashes.ts) crops assets to the same top fraction."
   ],
   "regions": {
     "augmentName": [
@@ -40,6 +49,14 @@
     ],
     "roundBanner": [
       { "x": 0.435, "y": 0.0, "w": 0.13, "h": 0.03 }
+    ],
+    "augmentTray": [
+      { "x": 0.2958, "y": 0.9213, "w": 0.0177, "h": 0.025 },
+      { "x": 0.3172, "y": 0.9213, "w": 0.0177, "h": 0.025 },
+      { "x": 0.3385, "y": 0.9213, "w": 0.0177, "h": 0.025 },
+      { "x": 0.2958, "y": 0.9593, "w": 0.0177, "h": 0.025 },
+      { "x": 0.3172, "y": 0.9593, "w": 0.0177, "h": 0.025 },
+      { "x": 0.3385, "y": 0.9593, "w": 0.0177, "h": 0.025 }
     ]
   }
 }

@@ -5,12 +5,17 @@ export interface FetchStaticArgs {
   /** 'all' fetches priors for every champion — required for a release build. */
   champs: number | 'all';
   out: string;
+  /**
+   * Download augment icon PNGs into data/raw/icons/augments (for the tray
+   * dHash index). Default OFF so normal snapshot runs stay image-free.
+   */
+  icons: boolean;
 }
 
 export const DEFAULT_OUT = 'data/snapshots';
 
 export function parseCliArgs(argv: string[]): FetchStaticArgs {
-  const args: FetchStaticArgs = { offline: false, champs: 0, out: DEFAULT_OUT };
+  const args: FetchStaticArgs = { offline: false, champs: 0, out: DEFAULT_OUT, icons: false };
   for (let i = 0; i < argv.length; i++) {
     const flag = argv[i];
     switch (flag) {
@@ -19,6 +24,9 @@ export function parseCliArgs(argv: string[]): FetchStaticArgs {
         break;
       case '--offline':
         args.offline = true;
+        break;
+      case '--icons':
+        args.icons = true;
         break;
       case '--champs': {
         const value = argv[++i];

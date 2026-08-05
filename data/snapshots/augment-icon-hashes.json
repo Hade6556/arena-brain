@@ -1,0 +1,1133 @@
+{
+  "version": 1,
+  "patch": "16.15.1",
+  "background": "#0a1214",
+  "assetTopFraction": 0.8,
+  "entries": [
+    {
+      "id": 1,
+      "apiName": "AcceleratingSorcery",
+      "hash": "4e8d2767674f1727"
+    },
+    {
+      "id": 2,
+      "apiName": "ApexInventor",
+      "hash": "488c074937371707"
+    },
+    {
+      "id": 3,
+      "apiName": "NullAugment",
+      "hash": "4c8e33158cce862f"
+    },
+    {
+      "id": 4,
+      "apiName": "BacktoBasics",
+      "hash": "8c0e3b154d4d472b"
+    },
+    {
+      "id": 5,
+      "apiName": "BannerofCommand",
+      "hash": "882667678791999b"
+    },
+    {
+      "id": 6,
+      "apiName": "BladeWaltz",
+      "hash": "26450f0f13138f45"
+    },
+    {
+      "id": 7,
+      "apiName": "BluntForce",
+      "hash": "26450f0f13138f45"
+    },
+    {
+      "id": 9,
+      "apiName": "BuffBuddies",
+      "hash": "264d15174d4d4d4f"
+    },
+    {
+      "id": 10,
+      "apiName": "CannonFodder",
+      "hash": "41b217174d4dcc4d"
+    },
+    {
+      "id": 11,
+      "apiName": "CantTouchThis",
+      "hash": "4c8e33158cce862f"
+    },
+    {
+      "id": 12,
+      "apiName": "Castle",
+      "hash": "8e17776707151919"
+    },
+    {
+      "id": 13,
+      "apiName": "CelestialBody",
+      "hash": "8c0a171333164d69"
+    },
+    {
+      "id": 14,
+      "apiName": "Chauffeur",
+      "hash": "891e37674715191b"
+    },
+    {
+      "id": 15,
+      "apiName": "CircleofDeath",
+      "hash": "966917979797970b"
+    },
+    {
+      "id": 16,
+      "apiName": "ComboMaster",
+      "hash": "5a4c0607cf1e193a"
+    },
+    {
+      "id": 17,
+      "apiName": "ContractKiller",
+      "hash": "cd2b0d8d8616170d"
+    },
+    {
+      "id": 18,
+      "apiName": "CourageoftheColossus",
+      "hash": "4c962b4daa8ece4d"
+    },
+    {
+      "id": 19,
+      "apiName": "Dashing",
+      "hash": "4c8c1b1d0d4d4f33"
+    },
+    {
+      "id": 20,
+      "apiName": "DawnbringersResolve",
+      "hash": "ce151713b2964d69"
+    },
+    {
+      "id": 21,
+      "apiName": "DefensiveManeuvers",
+      "hash": "4c8e332b69968e4d"
+    },
+    {
+      "id": 22,
+      "apiName": "Deft",
+      "hash": "8e724d8f17938faf"
+    },
+    {
+      "id": 23,
+      "apiName": "DemonsDance",
+      "hash": "ce1d73674e9d1939"
+    },
+    {
+      "id": 24,
+      "apiName": "DieAnotherDay",
+      "hash": "cd4b17978c4c4d4d"
+    },
+    {
+      "id": 25,
+      "apiName": "DiveBomber",
+      "hash": "8c0e171733174d6b"
+    },
+    {
+      "id": 26,
+      "apiName": "DontBlink",
+      "hash": "584e0e8f93138f0d"
+    },
+    {
+      "id": 27,
+      "apiName": "Earthwake",
+      "hash": "9264519d8d8d4f23"
+    },
+    {
+      "id": 28,
+      "apiName": "Erosion",
+      "hash": "260d07274f5f1967"
+    },
+    {
+      "id": 29,
+      "apiName": "EtherealWeapon",
+      "hash": "8c3a67474f561d29"
+    },
+    {
+      "id": 30,
+      "apiName": "Eureka",
+      "hash": "96694f554d4d8d8f"
+    },
+    {
+      "id": 32,
+      "apiName": "Executioner",
+      "hash": "4e8d371733174d2b"
+    },
+    {
+      "id": 33,
+      "apiName": "ExtendoArm",
+      "hash": "cc0f0b1727b7170f"
+    },
+    {
+      "id": 34,
+      "apiName": "FallenAegis",
+      "hash": "0e8e17178ccc4c4d"
+    },
+    {
+      "id": 35,
+      "apiName": "FeeltheBurn",
+      "hash": "9a381696b2160f29"
+    },
+    {
+      "id": 36,
+      "apiName": "Firebrand",
+      "hash": "260d15170f254d4f"
+    },
+    {
+      "id": 37,
+      "apiName": "FirstAidKit",
+      "hash": "069d17969696964d"
+    },
+    {
+      "id": 38,
+      "apiName": "FromBeginningToEnd",
+      "hash": "0dd14d0f97938f6f"
+    },
+    {
+      "id": 39,
+      "apiName": "FrostWraith",
+      "hash": "cc0f0b1727b7170f"
+    },
+    {
+      "id": 41,
+      "apiName": "Goliath",
+      "hash": "0c9e0b0f96928f0d"
+    },
+    {
+      "id": 42,
+      "apiName": "GuiltyPleasure",
+      "hash": "cc17694daa8e4d69"
+    },
+    {
+      "id": 43,
+      "apiName": "NowYouSeeMe",
+      "hash": "8e17111d0d4d4f71"
+    },
+    {
+      "id": 44,
+      "apiName": "IceCold",
+      "hash": "cc172b4d2b8e4d0f"
+    },
+    {
+      "id": 45,
+      "apiName": "InfernalConduit",
+      "hash": "4c8c37470f256d0b"
+    },
+    {
+      "id": 46,
+      "apiName": "InfernalSoul",
+      "hash": "260d07274f5f1967"
+    },
+    {
+      "id": 47,
+      "apiName": "ItsCritical",
+      "hash": "14b233194d4f2707"
+    },
+    {
+      "id": 48,
+      "apiName": "JeweledGauntlet",
+      "hash": "46b227674f5f1b33"
+    },
+    {
+      "id": 49,
+      "apiName": "JuiceBox",
+      "hash": "8e304d8f8797978f"
+    },
+    {
+      "id": 50,
+      "apiName": "KeystoneConjurer",
+      "hash": "863967474f9f993b"
+    },
+    {
+      "id": 51,
+      "apiName": "LightemUp",
+      "hash": "862977678f9d99b3"
+    },
+    {
+      "id": 52,
+      "apiName": "LightningStrikes",
+      "hash": "8e724d8f17938faf"
+    },
+    {
+      "id": 53,
+      "apiName": "MadScientist",
+      "hash": "25964f0f17138f2d"
+    },
+    {
+      "id": 54,
+      "apiName": "MasterofDuality",
+      "hash": "963a6356674e162f"
+    },
+    {
+      "id": 56,
+      "apiName": "MindtoMatter",
+      "hash": "8e8e1713b296cc4d"
+    },
+    {
+      "id": 57,
+      "apiName": "MountainSoul",
+      "hash": "8e8e1713b296cc4d"
+    },
+    {
+      "id": 58,
+      "apiName": "MysticPunch",
+      "hash": "4e8c37674f5d1933"
+    },
+    {
+      "id": 60,
+      "apiName": "OceanSoul",
+      "hash": "4c8e332b69968e4d"
+    },
+    {
+      "id": 61,
+      "apiName": "OkBoomerang",
+      "hash": "86204d97a7b7970f"
+    },
+    {
+      "id": 62,
+      "apiName": "OmniSoul",
+      "hash": "8e304d8f8797978f"
+    },
+    {
+      "id": 63,
+      "apiName": "OutlawsGrit",
+      "hash": "15e9511d8d8d4f63"
+    },
+    {
+      "id": 64,
+      "apiName": "Perseverance",
+      "hash": "ce151713b2964d69"
+    },
+    {
+      "id": 65,
+      "apiName": "PhenomenalEvil",
+      "hash": "82296757678f17ae"
+    },
+    {
+      "id": 66,
+      "apiName": "QuantumComputing",
+      "hash": "86204d97a7b7970f"
+    },
+    {
+      "id": 67,
+      "apiName": "RabbleRousing",
+      "hash": "ce1567674e961929"
+    },
+    {
+      "id": 68,
+      "apiName": "Recursion",
+      "hash": "4c8c0f574d4d4d0f"
+    },
+    {
+      "id": 69,
+      "apiName": "Repulsor",
+      "hash": "cc0f17174d4d490f"
+    },
+    {
+      "id": 70,
+      "apiName": "RestlessRestoration",
+      "hash": "4db2332b69178e4d"
+    },
+    {
+      "id": 72,
+      "apiName": "SearingDawn",
+      "hash": "943a73674f1d1d39"
+    },
+    {
+      "id": 73,
+      "apiName": "ShadowRunner",
+      "hash": "584c969f8f0d0e74"
+    },
+    {
+      "id": 74,
+      "apiName": "ShrinkRay",
+      "hash": "266d971333174f4f"
+    },
+    {
+      "id": 75,
+      "apiName": "SlowCooker",
+      "hash": "862975d78fa50d4b"
+    },
+    {
+      "id": 76,
+      "apiName": "SonicBoom",
+      "hash": "966917979797970b"
+    },
+    {
+      "id": 77,
+      "apiName": "SoulSiphon",
+      "hash": "54ba332b69170f2b"
+    },
+    {
+      "id": 78,
+      "apiName": "SpiritLink",
+      "hash": "4c86376786969819"
+    },
+    {
+      "id": 79,
+      "apiName": "SymphonyofWar",
+      "hash": "058977678d9d1933"
+    },
+    {
+      "id": 80,
+      "apiName": "TankItOrLeaveIt",
+      "hash": "16b2171333170f2f"
+    },
+    {
+      "id": 81,
+      "apiName": "TapDancer",
+      "hash": "5a4d0606e74e162e"
+    },
+    {
+      "id": 82,
+      "apiName": "TheBrutalizer",
+      "hash": "8e724d8f17938faf"
+    },
+    {
+      "id": 84,
+      "apiName": "ThreadtheNeedle",
+      "hash": "8e724d8f17938faf"
+    },
+    {
+      "id": 85,
+      "apiName": "Tormentor",
+      "hash": "cc0f33570f256d0b"
+    },
+    {
+      "id": 86,
+      "apiName": "TrueshotProdigy",
+      "hash": "963a67160f4d1727"
+    },
+    {
+      "id": 87,
+      "apiName": "Typhoon",
+      "hash": "260d17274f5d1b37"
+    },
+    {
+      "id": 88,
+      "apiName": "UltimateRevolution",
+      "hash": "4c8c3b174d4f4723"
+    },
+    {
+      "id": 89,
+      "apiName": "Vanish",
+      "hash": "8e176d271f1f174d"
+    },
+    {
+      "id": 90,
+      "apiName": "Vengeance",
+      "hash": "ce0d131733964d69"
+    },
+    {
+      "id": 92,
+      "apiName": "Vulnerability",
+      "hash": "58b6074937371796"
+    },
+    {
+      "id": 93,
+      "apiName": "WarmupRoutine",
+      "hash": "0dd14d0f97938f6f"
+    },
+    {
+      "id": 94,
+      "apiName": "WillingSacrifice",
+      "hash": "4c86376786969819"
+    },
+    {
+      "id": 96,
+      "apiName": "WisdomofAges",
+      "hash": "86177377674f1727"
+    },
+    {
+      "id": 97,
+      "apiName": "WitchfulThinking",
+      "hash": "8e174f0f17130f2d"
+    },
+    {
+      "id": 98,
+      "apiName": "WithHaste",
+      "hash": "4c8c0d4f4f4f0f1f"
+    },
+    {
+      "id": 102,
+      "apiName": "DontChase",
+      "hash": "9264519d8d8d4f23"
+    },
+    {
+      "id": 103,
+      "apiName": "BreadAndButter",
+      "hash": "4c8c0f574d4d4d0f"
+    },
+    {
+      "id": 104,
+      "apiName": "Minionmancer",
+      "hash": "926955978d4d494f"
+    },
+    {
+      "id": 105,
+      "apiName": "Homeguard",
+      "hash": "586c8f0fcf4e0e1e"
+    },
+    {
+      "id": 107,
+      "apiName": "TwiceThrice",
+      "hash": "260d17274f5d1b37"
+    },
+    {
+      "id": 108,
+      "apiName": "SelfDestruct",
+      "hash": "6d8e0f0f17130f2d"
+    },
+    {
+      "id": 109,
+      "apiName": "Oathsworn",
+      "hash": "8e17776707151919"
+    },
+    {
+      "id": 110,
+      "apiName": "Clothesline",
+      "hash": "882667678791999b"
+    },
+    {
+      "id": 112,
+      "apiName": "UltimateUnstoppable",
+      "hash": "8e1731150d4f4761"
+    },
+    {
+      "id": 113,
+      "apiName": "SkilledSniper",
+      "hash": "4e8c27170f4d1737"
+    },
+    {
+      "id": 115,
+      "apiName": "ScopiestWeapons",
+      "hash": "260d07170f4d1666"
+    },
+    {
+      "id": 116,
+      "apiName": "Flashy",
+      "hash": "4c8c1b1d0d4d4f33"
+    },
+    {
+      "id": 118,
+      "apiName": "CriticalHealing",
+      "hash": "16b217171717170f"
+    },
+    {
+      "id": 120,
+      "apiName": "ServeBeyondDeath",
+      "hash": "0e8e13173396cc69"
+    },
+    {
+      "id": 123,
+      "apiName": "SummonersRoulette",
+      "hash": "8e174d4d07171745"
+    },
+    {
+      "id": 125,
+      "apiName": "RaidBoss",
+      "hash": "4e8e2377e6ce160e"
+    },
+    {
+      "id": 129,
+      "apiName": "Marksmage",
+      "hash": "862977678f9d99b3"
+    },
+    {
+      "id": 133,
+      "apiName": "MagicMissile",
+      "hash": "863967474f9f993b"
+    },
+    {
+      "id": 134,
+      "apiName": "DrawYourSword",
+      "hash": "8c1e0f0f17130f2d"
+    },
+    {
+      "id": 135,
+      "apiName": "Spellwake",
+      "hash": "863967474f9f993b"
+    },
+    {
+      "id": 136,
+      "apiName": "SlapAround",
+      "hash": "0db14d4da98f4d4b"
+    },
+    {
+      "id": 138,
+      "apiName": "Goredrink",
+      "hash": "d629372b29178f6b"
+    },
+    {
+      "id": 141,
+      "apiName": "AllForYou",
+      "hash": "166387963317164c"
+    },
+    {
+      "id": 149,
+      "apiName": "Impassable",
+      "hash": "4c962b4daa8ece4d"
+    },
+    {
+      "id": 150,
+      "apiName": "BreadAndJam",
+      "hash": "4c8c0f574d4d4d0f"
+    },
+    {
+      "id": 151,
+      "apiName": "BreadAndCheese",
+      "hash": "4c8c0f574d4d4d0f"
+    },
+    {
+      "id": 152,
+      "apiName": "Quest_SteelYourHeart",
+      "hash": "4c8607499637170f"
+    },
+    {
+      "id": 154,
+      "apiName": "Quest_UrfsChampion",
+      "hash": "cd2717499637170f"
+    },
+    {
+      "id": 156,
+      "apiName": "Quest_WoogletsWitchcap",
+      "hash": "4c8607499637170f"
+    },
+    {
+      "id": 165,
+      "apiName": "Restart",
+      "hash": "4c8c2d172737172f"
+    },
+    {
+      "id": 171,
+      "apiName": "Dematerialize",
+      "hash": "cd092357e74e172f"
+    },
+    {
+      "id": 172,
+      "apiName": "MirrorImage",
+      "hash": "8e176d271f1f174d"
+    },
+    {
+      "id": 174,
+      "apiName": "LaserEyes",
+      "hash": "8e724d8f17938faf"
+    },
+    {
+      "id": 175,
+      "apiName": "ParasiticRelationship",
+      "hash": "54a3372b3b170e4c"
+    },
+    {
+      "id": 177,
+      "apiName": "NestingDoll",
+      "hash": "cd6b371733164d29"
+    },
+    {
+      "id": 180,
+      "apiName": "BigBrain",
+      "hash": "8e8e1713b296cc4d"
+    },
+    {
+      "id": 181,
+      "apiName": "HeavyHitter",
+      "hash": "862977678f9d99b3"
+    },
+    {
+      "id": 192,
+      "apiName": "Quest_AngelofRetribution",
+      "hash": "469d6376e6ce162e"
+    },
+    {
+      "id": 193,
+      "apiName": "CenterOfTheUniverse",
+      "hash": "8e724d8f17938faf"
+    },
+    {
+      "id": 194,
+      "apiName": "FeyMagic",
+      "hash": "cc0f23170d4f4723"
+    },
+    {
+      "id": 195,
+      "apiName": "GiantSlayer",
+      "hash": "92604d4f4f4f8f9f"
+    },
+    {
+      "id": 198,
+      "apiName": "HolyFire",
+      "hash": "469d71078ea40c4d"
+    },
+    {
+      "id": 200,
+      "apiName": "BloodBrother",
+      "hash": "26450f0f13138f45"
+    },
+    {
+      "id": 204,
+      "apiName": "StackosaurusRex",
+      "hash": "05896777e7cf172f"
+    },
+    {
+      "id": 205,
+      "apiName": "ADAPt",
+      "hash": "8a244549b737178e"
+    },
+    {
+      "id": 206,
+      "apiName": "escAPADe",
+      "hash": "8a244549b737178e"
+    },
+    {
+      "id": 207,
+      "apiName": "HoldVeryStill",
+      "hash": "8e176d271f1f174d"
+    },
+    {
+      "id": 208,
+      "apiName": "OrbitalLaser",
+      "hash": "8e724d8f17938faf"
+    },
+    {
+      "id": 211,
+      "apiName": "ItsKillingTime",
+      "hash": "826569978d4f87ab"
+    },
+    {
+      "id": 214,
+      "apiName": "SpinToWin",
+      "hash": "8e724d8f17938faf"
+    },
+    {
+      "id": 215,
+      "apiName": "DarkBlessing",
+      "hash": "4695494d96964d4d"
+    },
+    {
+      "id": 216,
+      "apiName": "Dreadbringer",
+      "hash": "4c962b4d96964d4d"
+    },
+    {
+      "id": 217,
+      "apiName": "Deathtouch",
+      "hash": "66050d4d17174d4f"
+    },
+    {
+      "id": 218,
+      "apiName": "Desecrator",
+      "hash": "cc172b4d17164d2f"
+    },
+    {
+      "id": 219,
+      "apiName": "Doomsayer",
+      "hash": "8c326b4d97164d2d"
+    },
+    {
+      "id": 220,
+      "apiName": "FanTheHammer",
+      "hash": "862977678f9d99b3"
+    },
+    {
+      "id": 221,
+      "apiName": "Trailblazer",
+      "hash": "4d9233170f250c4e"
+    },
+    {
+      "id": 222,
+      "apiName": "FruitsOfYourLabor",
+      "hash": "cc17776786951919"
+    },
+    {
+      "id": 223,
+      "apiName": "SummonerRevolution",
+      "hash": "8e1755174d4d4d4d"
+    },
+    {
+      "id": 224,
+      "apiName": "PrismaticEgg",
+      "hash": "86334d0f8716174d"
+    },
+    {
+      "id": 225,
+      "apiName": "DualWield",
+      "hash": "8c0e33674d5d1933"
+    },
+    {
+      "id": 226,
+      "apiName": "Stats",
+      "hash": "8e174d4d07171745"
+    },
+    {
+      "id": 227,
+      "apiName": "StatsOnStats",
+      "hash": "8e174d4d07171745"
+    },
+    {
+      "id": 228,
+      "apiName": "StatsOnStatsOnStats",
+      "hash": "8e174d4d07171745"
+    },
+    {
+      "id": 229,
+      "apiName": "FireSale",
+      "hash": "8e17574917371707"
+    },
+    {
+      "id": 231,
+      "apiName": "LightWarden",
+      "hash": "469d4916a6b6964d"
+    },
+    {
+      "id": 232,
+      "apiName": "SlimeTime",
+      "hash": "cc176917a6b6174d"
+    },
+    {
+      "id": 233,
+      "apiName": "UltimateRoulette",
+      "hash": "4c8c3b170d4f4723"
+    },
+    {
+      "id": 234,
+      "apiName": "GambaAnvil",
+      "hash": "258647493637170f"
+    },
+    {
+      "id": 236,
+      "apiName": "TricksterDemon",
+      "hash": "86286da79f1f17cb"
+    },
+    {
+      "id": 237,
+      "apiName": "TransmuteGold",
+      "hash": "25964f0f0616974d"
+    },
+    {
+      "id": 238,
+      "apiName": "TransmutePrismatic",
+      "hash": "25964f0f0616974d"
+    },
+    {
+      "id": 239,
+      "apiName": "SymbioticMutation",
+      "hash": "2586776706969919"
+    },
+    {
+      "id": 240,
+      "apiName": "ParasiticMutation",
+      "hash": "2586776706969919"
+    },
+    {
+      "id": 241,
+      "apiName": "HatTrick",
+      "hash": "258647493637170f"
+    },
+    {
+      "id": 243,
+      "apiName": "TransmuteChaos",
+      "hash": "25964f0f0616974d"
+    },
+    {
+      "id": 251,
+      "apiName": "NumbToPain",
+      "hash": "8e8e1713b296cc4d"
+    },
+    {
+      "id": 301,
+      "apiName": "DivineIntervention",
+      "hash": "4c8e2b17a6b6964d"
+    },
+    {
+      "id": 302,
+      "apiName": "GoHSacrificeForSilver",
+      "hash": "8c0e3367654f172f"
+    },
+    {
+      "id": 303,
+      "apiName": "GoHSacrificeForGold",
+      "hash": "8c0e3377674d1727"
+    },
+    {
+      "id": 304,
+      "apiName": "GoHSacrificeForPrismatic",
+      "hash": "8c0e3367654f172f"
+    },
+    {
+      "id": 305,
+      "apiName": "LegDay",
+      "hash": "49b6331d0d0d4e86"
+    },
+    {
+      "id": 308,
+      "apiName": "Firefox",
+      "hash": "4db2331727b7960e"
+    },
+    {
+      "id": 309,
+      "apiName": "AndMyAxe",
+      "hash": "86204d97a7b7970f"
+    },
+    {
+      "id": 310,
+      "apiName": "ClownCollege",
+      "hash": "cd0b2da79f1e174d"
+    },
+    {
+      "id": 311,
+      "apiName": "Overflow",
+      "hash": "8c3a67474f561d29"
+    },
+    {
+      "id": 312,
+      "apiName": "WellBeRightBack",
+      "hash": "8c1e2b6d690e4d69"
+    },
+    {
+      "id": 313,
+      "apiName": "TankEngine",
+      "hash": "15e91717b3974d6b"
+    },
+    {
+      "id": 314,
+      "apiName": "Unshackled",
+      "hash": "8e17776707151919"
+    },
+    {
+      "id": 316,
+      "apiName": "GrievousVenom",
+      "hash": "469d15168ccc4d4d"
+    },
+    {
+      "id": 317,
+      "apiName": "PandorasBox",
+      "hash": "258657170f4d4d4d"
+    },
+    {
+      "id": 318,
+      "apiName": "Quest_MadHatter",
+      "hash": "8e2747499737170f"
+    },
+    {
+      "id": 319,
+      "apiName": "Quest_ThreeSacredTreasures",
+      "hash": "6625175933371706"
+    },
+    {
+      "id": 321,
+      "apiName": "Bodyguard",
+      "hash": "4cb2173333968e0d"
+    },
+    {
+      "id": 322,
+      "apiName": "AugmentedPower",
+      "hash": "9c324b8f17138f2d"
+    },
+    {
+      "id": 323,
+      "apiName": "Cerberus",
+      "hash": "26450f0f13138f45"
+    },
+    {
+      "id": 324,
+      "apiName": "BravestoftheBrave",
+      "hash": "26846767674e172f"
+    },
+    {
+      "id": 327,
+      "apiName": "UndyingGuard",
+      "hash": "ce151713b2964d69"
+    },
+    {
+      "id": 330,
+      "apiName": "Despoil",
+      "hash": "cc172b4d17164d0f"
+    },
+    {
+      "id": 333,
+      "apiName": "Quest_RiteOfTheForgeGod",
+      "hash": "258647493637170f"
+    },
+    {
+      "id": 335,
+      "apiName": "PanicRoom",
+      "hash": "0e8e13173396cc69"
+    },
+    {
+      "id": 336,
+      "apiName": "AimForTheHead",
+      "hash": "258633194f4f4747"
+    },
+    {
+      "id": 338,
+      "apiName": "HiveMind",
+      "hash": "0dd14d0f97938f6f"
+    },
+    {
+      "id": 340,
+      "apiName": "CraftingPrisStatAnvil",
+      "hash": "258647493637170f"
+    },
+    {
+      "id": 341,
+      "apiName": "CraftingAugmentSlot",
+      "hash": "86177377674f1727"
+    },
+    {
+      "id": 342,
+      "apiName": "CraftingSellAugment",
+      "hash": "05a96d279f1f174b"
+    },
+    {
+      "id": 343,
+      "apiName": "RighteousFury",
+      "hash": "d629372b29178f6b"
+    },
+    {
+      "id": 344,
+      "apiName": "Energetic",
+      "hash": "5a4d16478f9d193c"
+    },
+    {
+      "id": 345,
+      "apiName": "MagicalGirl",
+      "hash": "92604d4f4f4f8f9f"
+    },
+    {
+      "id": 346,
+      "apiName": "BreadSandwich",
+      "hash": "4c8c0f574d4d4d0f"
+    },
+    {
+      "id": 347,
+      "apiName": "GoHChemtechPutrifier",
+      "hash": "b1394e4755673fc4"
+    },
+    {
+      "id": 348,
+      "apiName": "GoHBloodrazor",
+      "hash": "488f9b353739634e"
+    },
+    {
+      "id": 349,
+      "apiName": "GoHDematerializer",
+      "hash": "070f1363234f4f07"
+    },
+    {
+      "id": 350,
+      "apiName": "GoHEnchantedFlask",
+      "hash": "a5248d0b1b336367"
+    },
+    {
+      "id": 351,
+      "apiName": "GoHFrozenMallet",
+      "hash": "1f4b862d29b182cd"
+    },
+    {
+      "id": 354,
+      "apiName": "GoHRemnantOfTheWatchers",
+      "hash": "1e0dcaa74d2ae474"
+    },
+    {
+      "id": 355,
+      "apiName": "GainStatAnvil",
+      "hash": "86334d0f8716174d"
+    },
+    {
+      "id": 356,
+      "apiName": "SilverSpoon",
+      "hash": "05896777e7cf172f"
+    },
+    {
+      "id": 357,
+      "apiName": "Hybrid",
+      "hash": "260d07274f5f1967"
+    },
+    {
+      "id": 358,
+      "apiName": "GoHWolf",
+      "hash": "558b8f8f97cfebdf"
+    },
+    {
+      "id": 359,
+      "apiName": "GoHLamb",
+      "hash": "b846868f828e0c09"
+    },
+    {
+      "id": 361,
+      "apiName": "GoHVoteAllyDemon",
+      "hash": "9392ae1717968c19"
+    },
+    {
+      "id": 362,
+      "apiName": "GoHVoteAllyHunter",
+      "hash": "8e88cd2d70e2d3d3"
+    },
+    {
+      "id": 364,
+      "apiName": "ReplaceAugment",
+      "hash": "8e174d4d07171745"
+    },
+    {
+      "id": 365,
+      "apiName": "GoHAbstainFromWealth",
+      "hash": "1b1d041c0c1c1c2c"
+    },
+    {
+      "id": 366,
+      "apiName": "GoHAbstainFromPower",
+      "hash": "1f79b071c4868cc1"
+    },
+    {
+      "id": 367,
+      "apiName": "GoHAbstainFromRisk",
+      "hash": "1b7969c1c1612307"
+    },
+    {
+      "id": 368,
+      "apiName": "GoHCravingForWealth",
+      "hash": "1b1d045c0c1c1c2c"
+    },
+    {
+      "id": 369,
+      "apiName": "GoHCravingForPower",
+      "hash": "1f79b071c4868cc1"
+    },
+    {
+      "id": 370,
+      "apiName": "GoHCravingForRisk",
+      "hash": "1b7969c1c1612307"
+    },
+    {
+      "id": 371,
+      "apiName": "GoHCompulsionForWealth",
+      "hash": "1b1d041c0c1c1c2c"
+    },
+    {
+      "id": 372,
+      "apiName": "GoHCompulsionForPower",
+      "hash": "1f79b071c4868cc1"
+    },
+    {
+      "id": 373,
+      "apiName": "GoHCompulsionForRisk",
+      "hash": "1b7969c1c1612307"
+    },
+    {
+      "id": 392,
+      "apiName": "GoHSwindlersOrb",
+      "hash": "374b332727253333"
+    },
+    {
+      "id": 404,
+      "apiName": "Augment404",
+      "hash": "258647493637170f"
+    },
+    {
+      "id": 405,
+      "apiName": "Augment405",
+      "hash": "258647493637170f"
+    }
+  ]
+}

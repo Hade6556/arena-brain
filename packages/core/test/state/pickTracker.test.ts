@@ -263,7 +263,7 @@ describe('PickTracker: tray resolution', () => {
     tracker.observeOfferCleared(mkOffer('augment', [2, 5, 6]), { ...TRUSTED, round: 7 });
     // Tray shows 2 and 3. "2" fits both records; "3" only the first — so the
     // first resolves to 3, which then makes "2" unique to the second.
-    expect(tracker.observeTray([2, 3])).toBe(true);
+    expect(tracker.observeTray([[2], [3]])).toBe(true);
     const [first, second] = tracker.history.picks;
     expect(first).toMatchObject({ resolvedId: 3, resolvedVia: 'tray', certainty: 1 });
     expect(second).toMatchObject({ resolvedId: 2, resolvedVia: 'tray', certainty: 1 });
@@ -276,7 +276,108 @@ describe('PickTracker: tray resolution', () => {
     tracker.observeOfferPublished(mkOffer('augment', [3, 6, 7]), mkGs()); // resolves 1 via elimination
     // tray confirms id 1 — but the elimination pass already attributed it to
     // the (now resolved) first record, so there is nothing new to resolve
-    expect(tracker.observeTray([1])).toBe(false);
+    expect(tracker.observeTray([[1]])).toBe(false);
+  });
+
+  it('a shared-artwork group resolves only when one pairing can explain it', () => {
+    const tracker = new PickTracker(mkClock());
+    tracker.observeOfferCleared(mkOffer('augment', [1, 2, 3]), TRUSTED);
+    // artwork group {2, 9}: only id 2 appears in any record — unambiguous
+    expect(tracker.observeTray([[2, 9]])).toBe(true);
+    expect(tracker.history.picks[0]).toMatchObject({ resolvedId: 2, resolvedVia: 'tray' });
+  });
+
+  it('an ambiguous group (two records could explain it) attributes nothing', () => {
+    const clock = mkClock();
+    const tracker = new PickTracker(clock);
+    tracker.observeOfferCleared(mkOffer('augment', [5, 1, 2]), TRUSTED);
+    clock.advance(90_000);
+    tracker.observeOfferCleared(mkOffer('augment', [5, 3, 4]), { ...TRUSTED, round: 7 });
+    expect(tracker.observeTray([[5]])).toBe(false);
+    for (const pick of tracker.history.picks) {
+      expect(pick.resolvedVia).toBe('unresolved');
+    }
+  });
+});
+
+describe('PickTracker: review-hardened edges', () => {
+  it('a PARTIAL re-read of the same offer merges instead of self-eliminating', () => {
+    const tracker = new PickTracker(mkClock());
+    tracker.observeOfferCleared(mkOffer('augment', [1, 2, 3]), TRUSTED);
+    // probe blip cleared it; the still-open offer is re-detected with only
+    // 2 of 3 slots matched — subset of the original triple = same offer
+    tracker.observeOfferPublished(mkOffer('augment', [1, 2, { raw: 'garbled' }]), mkGs());
+    expect(tracker.history.picks).toHaveLength(0);
+    const removed = tracker.drainRemoved();
+    expect(removed).toHaveLength(1);
+    expect(removed[0]!.seq).toBe(0);
+    // and NOT a phantom 0.9 resolution of id 3
+  });
+
+  it('a dedupe re-clear re-arms resolution (stat delta after a blip still lands)', () => {
+    const clock = mkClock();
+    const tracker = new PickTracker(clock);
+    const shardOffer = mkOffer('stat-anvil', [
+      { id: 9_000_004, name: 'Armor Shard' },
+      { id: 9_000_006, name: 'Health Shard' },
+      { id: 9_000_007, name: 'Swiftness Shard' },
+    ]);
+    tracker.observeOfferPublished(shardOffer, mkGs({ stats: { armor: 80 } }));
+    tracker.observeOfferCleared(shardOffer, TRUSTED); // blip clear, awaiting armed
+    clock.advance(2_000);
+    tracker.observeOfferPublished(shardOffer, mkGs({ stats: { armor: 80 } })); // re-detect: clears awaiting
+    clock.advance(2_000);
+    tracker.observeOfferCleared(shardOffer, TRUSTED); // real clear -> dedupe branch must RE-ARM
+    clock.advance(2_000);
+    expect(tracker.observeGameState(mkGs({ stats: { armor: 92 } }))).toBe(true);
+    expect(tracker.history.picks[0]).toMatchObject({
+      resolvedId: 9_000_004,
+      resolvedVia: 'stats',
+    });
+  });
+
+  it('one inventory add resolves at most one record', () => {
+    const clock = mkClock();
+    const tracker = new PickTracker(clock);
+    tracker.observeGameState(mkGs({ items: [] }));
+    clock.advance(1_000);
+    tracker.observeGameState(mkGs({ items: [item(200)] })); // the single real buy
+    clock.advance(1_000);
+    tracker.observeOfferCleared(mkOffer('legendary-anvil', [100, 200, 300]), TRUSTED);
+    expect(tracker.history.picks[0]!.resolvedId).toBe(200);
+    clock.advance(1_000);
+    // a second record offering the same item must NOT reuse the consumed add
+    tracker.observeOfferCleared(mkOffer('legendary-anvil', [200, 400, 500]), {
+      ...TRUSTED,
+      round: 6,
+    });
+    clock.advance(1_000);
+    tracker.observeGameState(mkGs({ items: [item(200)] }));
+    expect(tracker.history.picks[1]!.resolvedVia).toBe('unresolved');
+  });
+
+  it('an undone buy cannot resolve a later offer', () => {
+    const clock = mkClock();
+    const tracker = new PickTracker(clock);
+    tracker.observeGameState(mkGs({ items: [] }));
+    clock.advance(500);
+    tracker.observeGameState(mkGs({ items: [item(100)] })); // buy
+    clock.advance(500);
+    tracker.observeGameState(mkGs({ items: [] })); // undo — stale add invalidated
+    clock.advance(500);
+    tracker.observeOfferCleared(mkOffer('legendary-anvil', [100, 200, 300]), TRUSTED);
+    clock.advance(1_000);
+    tracker.observeGameState(mkGs({ items: [] }));
+    expect(tracker.history.picks[0]!.resolvedVia).toBe('unresolved');
+  });
+
+  it('records carry the clear-time raw OCR texts', () => {
+    const tracker = new PickTracker(mkClock());
+    tracker.observeOfferCleared(
+      mkOffer('augment', [{ id: 1, name: 'One', raw: 'raw one' }, 2, 3]),
+      TRUSTED,
+    );
+    expect(tracker.history.picks[0]!.rawTexts?.[0]).toBe('raw one');
   });
 });
 

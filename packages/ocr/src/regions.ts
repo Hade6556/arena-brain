@@ -54,6 +54,27 @@ export const DEFAULT_16X9_PRESET: RegionPreset = {
     // Read via preprocessBanner (upscale, NO threshold) — binarization
     // mangles the small gold digits.
     roundBanner: [{ x: 0.435, y: 0.0, w: 0.13, h: 0.03 }],
+    // The HUD augment tray: 3x2 grid of picked-augment tiles bottom-left of
+    // the ability bar; slots fill top row left-to-right, then bottom row.
+    // Auto-calibrated by scripts/calibrate-tray.ts (dHash-matching real tray
+    // crops against data/snapshots/augment-icon-hashes.json) over
+    //   recordings/20260804-095528 shots 300440/1199437/1368717/1411559,
+    //   recordings/20260804-113248 shots 337100/720548/1019719,
+    //   recordings/20260804-122509 shots 299861/733205/837273/862684,
+    // with empty-tray sanity frames 095528/108563 + 113248/164488+179729.
+    // Winning geometry: 34px tiles at x=568/609/650, y=995/1036 (41px pitch).
+    // Each rect is the TOP 80% of its tile (34x27px): the bottom band holds
+    // the 1-3 star pips overlaid on every pick (and, in column 2, the
+    // champion portrait's gold flare) — the icon-hash index crops assets to
+    // the same top fraction, so crop and reference stay in registration.
+    augmentTray: [
+      { x: 0.2958, y: 0.9213, w: 0.0177, h: 0.025 },
+      { x: 0.3172, y: 0.9213, w: 0.0177, h: 0.025 },
+      { x: 0.3385, y: 0.9213, w: 0.0177, h: 0.025 },
+      { x: 0.2958, y: 0.9593, w: 0.0177, h: 0.025 },
+      { x: 0.3172, y: 0.9593, w: 0.0177, h: 0.025 },
+      { x: 0.3385, y: 0.9593, w: 0.0177, h: 0.025 },
+    ],
   },
 };
 
