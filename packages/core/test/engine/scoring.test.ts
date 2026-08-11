@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { RankedOptionSchema, type DetectedOffer } from '@arena-brain/shared';
 import { scoreOffer, tierFromScore } from '../../src/engine/scoring.js';
 import type { EngineContext } from '../../src/engine/rules.js';
-import { makeCatalogs, makeIntel, makePriors, makeResolvedPick } from './fixtures.js';
+import { makeCatalogs, makeIntel, makeItem, makePlayer, makePriors, makeResolvedPick } from './fixtures.js';
 
 const catalogs = makeCatalogs();
 
@@ -271,6 +271,39 @@ describe('scoreOffer', () => {
     expect(ranked[0]!.reasons[0]).toMatch(/healing/i);
   });
 
+  it('names the anchor on options continuing a drain pick line', () => {
+    const drainPick = makeResolvedPick({
+      candidates: [{ id: 112, name: 'Vampiric Rune' }],
+      resolvedId: 112,
+      resolvedName: 'Vampiric Rune',
+    });
+    const ranked = scoreOffer(
+      augmentOffer([{ slot: 0, id: 115 }, { slot: 1, id: 102 }]), // Blood Pact (sustain) vs Plain Buff
+      makeCtx({ pickHistory: { picks: [drainPick] } }),
+    );
+    const bloodPact = ranked.find((o) => o.name === 'Blood Pact')!;
+    expect(ranked[0]!.name).toBe('Blood Pact');
+    expect(bloodPact.reasons[0]).toBe('Builds on Vampiric Rune (R4 pick)');
+  });
+
+  it('the merged avoid rule fires from items alone', () => {
+    const me = makePlayer({
+      championName: 'Ahri',
+      championId: 103,
+      team: 'T1',
+      isSelf: true,
+      items: [makeItem(1001, 0), makeItem(1001, 1)], // 2x Deathcap — SpellDamage
+    });
+    const ranked = scoreOffer(
+      augmentOffer([{ slot: 0, id: 111 }, { slot: 1, id: 102 }]), // Deadly Precision (crit) vs Plain Buff
+      makeCtx({ me }),
+    );
+    const crit = ranked.find((o) => o.name === 'Deadly Precision')!;
+    const plain = ranked.find((o) => o.name === 'Plain Buff')!;
+    expect(plain.score).toBeGreaterThan(crit.score);
+    expect(crit.reasons).toContain('Splits stats against your AP build');
+  });
+
   it('penalizes options that split against committed augment picks', () => {
     // two resolved ap-tagged picks (0.9 weight each) clear the 1.5 split threshold
     const apPicks = {
@@ -286,6 +319,135 @@ describe('scoreOffer', () => {
     const crit = ranked.find((o) => o.name === 'Deadly Precision')!;
     const plain = ranked.find((o) => o.name === 'Plain Buff')!;
     expect(plain.score).toBeGreaterThan(crit.score);
+  });
+
+  it('a plain AD pick never fires the crit theme', () => {
+    const adPick = makeResolvedPick({
+      candidates: [{ id: 117, name: 'Blunt Edge' }],
+      resolvedId: 117,
+      resolvedName: 'Blunt Edge',
+    });
+    const ranked = scoreOffer(
+      augmentOffer([{ slot: 0, id: 111 }, { slot: 1, id: 102 }]), // Deadly Precision (crit) vs Plain Buff
+      makeCtx({ pickHistory: { picks: [adPick] } }),
+    );
+    const crit = ranked.find((o) => o.name === 'Deadly Precision')!;
+    expect(crit.reasons.join(' ')).not.toContain('crit build');
+    expect(crit.reasons.join(' ')).not.toContain('Blunt Edge');
+  });
+
+  it('sustain picks feed the drain theme, never the unkillable theme', () => {
+    const sustainPick = (seq: number) =>
+      makeResolvedPick({
+        seq,
+        candidates: [{ id: 112, name: 'Vampiric Rune' }],
+        resolvedId: 112,
+        resolvedName: 'Vampiric Rune',
+      });
+    const ranked = scoreOffer(
+      augmentOffer([{ slot: 0, id: 107 }, { slot: 1, id: 115 }]), // Null Orb (mr) vs Blood Pact (sustain)
+      makeCtx({ pickHistory: { picks: [sustainPick(0), sustainPick(1)] } }),
+    );
+    const nullOrb = ranked.find((o) => o.name === 'Null Orb')!;
+    const bloodPact = ranked.find((o) => o.name === 'Blood Pact')!;
+    expect(bloodPact.reasons[0]).toBe('Builds on Vampiric Rune (R4 pick)');
+    expect(nullOrb.reasons.join(' ')).not.toContain('unkillable');
+  });
+
+  it('item and pick avoid evidence stack against a split-stat card', () => {
+    const me = makePlayer({
+      championName: 'Ahri',
+      championId: 103,
+      team: 'T1',
+      isSelf: true,
+      items: [makeItem(1001, 0), makeItem(1001, 1)], // 2x Deathcap
+    });
+    const apPicks = { picks: [makeResolvedPick(), makeResolvedPick({ seq: 1 })] }; // Firebrand [burn, ap] x2
+    const offerBoth = augmentOffer([{ slot: 0, id: 111 }, { slot: 1, id: 102 }]);
+    const itemsOnly = scoreOffer(offerBoth, makeCtx({ me }));
+    const stacked = scoreOffer(offerBoth, makeCtx({ me, pickHistory: apPicks }));
+    const critItemsOnly = itemsOnly.find((o) => o.name === 'Deadly Precision')!;
+    const critStacked = stacked.find((o) => o.name === 'Deadly Precision')!;
+    expect(critStacked.score).toBeLessThan(critItemsOnly.score);
+  });
+
+  it('hybrid inventories keep both own-build boosts (ap + on-hit)', () => {
+    const me = makePlayer({
+      championName: 'KogMaw',
+      championId: 96,
+      team: 'T1',
+      isSelf: true,
+      items: [makeItem(1015, 0), makeItem(1015, 1)], // 2x Nashor's — AttackSpeed + SpellDamage
+    });
+    const ranked = scoreOffer(
+      augmentOffer([{ slot: 0, id: 116 }, { slot: 1, id: 102 }]), // Typhoon (onhit) vs Plain Buff
+      makeCtx({ me }),
+    );
+    const typhoon = ranked.find((o) => o.name === 'Typhoon')!;
+    expect(ranked[0]!.name).toBe('Typhoon');
+    expect(typhoon.reasons).toContain('Synergizes with your on-hit build');
+  });
+
+  describe('stat-anvil marginal value from live stats', () => {
+    function shardOffer(ids: number[]): DetectedOffer {
+      return {
+        kind: 'stat-anvil',
+        slots: ids.map((id, i) => ({ slot: i, rawText: `shard-${id}`, matchedId: id, confidence: 0.9 })),
+        frames: 2,
+        firstSeenAt: 0,
+      };
+    }
+    const ahri = catalogs.champions.find((c) => c.name === 'Ahri')!;
+
+    it('penalizes an off-scaling damage shard for the champion', () => {
+      // AD Shard vs Two Random Shards on an AP kit
+      const ranked = scoreOffer(
+        shardOffer([9_000_001, 9_000_010]),
+        makeCtx({ champProfile: { ...ahri, damageType: 'AP' } }),
+      );
+      const ad = ranked.find((o) => o.name === 'Attack Damage Shard')!;
+      const random = ranked.find((o) => o.name === 'Two Random Shards')!;
+      expect(ad.score).toBeLessThan(random.score);
+      expect(ad.reasons).toContain("AD doesn't scale Ahri's kit");
+    });
+
+    it('penalizes attack speed near the cap', () => {
+      const ranked = scoreOffer(
+        shardOffer([9_000_003, 9_000_010]),
+        makeCtx({ myStats: { attackSpeed: 2.2 } }),
+      );
+      const as = ranked.find((o) => o.name === 'Attack Speed Shard')!;
+      expect(as.reasons.join(' ')).toMatch(/near the 2\.5 cap/);
+      expect(as.score).toBeLessThan(50);
+    });
+
+    it('boosts resist shards for an under-threshold tank build with real numbers', () => {
+      const me = makePlayer({
+        championName: 'Garen',
+        championId: 86,
+        team: 'T1',
+        isSelf: true,
+        items: [makeItem(1004, 0), makeItem(1005, 1)], // committed tank
+      });
+      const ranked = scoreOffer(
+        shardOffer([9_000_004, 9_000_010]),
+        makeCtx({ me, myStats: { armor: 90, magicResist: 60 } }),
+      );
+      const armor = ranked.find((o) => o.name === 'Armor Shard')!;
+      expect(ranked[0]!.name).toBe('Armor Shard');
+      expect(armor.reasons.join(' ')).toContain('90/60');
+    });
+
+    it('flags saturated resists as diminishing', () => {
+      const ranked = scoreOffer(
+        shardOffer([9_000_004, 9_000_006]),
+        makeCtx({ myStats: { armor: 170, magicResist: 140 } }),
+      );
+      const armor = ranked.find((o) => o.name === 'Armor Shard')!;
+      expect(armor.reasons.join(' ')).toMatch(/diminishing/i);
+      const health = ranked.find((o) => o.name === 'Health Shard')!;
+      expect(health.score).toBeGreaterThan(armor.score);
+    });
   });
 
   it('uses prior 0.5 with a reason when stats are missing', () => {

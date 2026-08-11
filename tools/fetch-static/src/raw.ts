@@ -10,6 +10,8 @@ export const RAW_FILES = {
   ddragonChampions: 'ddragon-champion.json',
   ddragonChampionFull: 'ddragon-championFull.json',
   cdragonArena: 'cdragon-arena.json',
+  cherryAugments: 'cdragon-cherry-augments.json',
+  wikiAugments: 'wiki-augments.json',
   opggAll: 'opgg-arena-all.json',
 } as const;
 
@@ -24,6 +26,10 @@ export interface StaticBundle {
   /** null when the raw fixture predates the championFull addition. */
   ddragonChampionFull: unknown | null;
   cdragonArena: unknown;
+  /** null on raw dirs that predate the cherry-augments addition. */
+  cherryAugments: unknown | null;
+  /** parsed wiki effect text; null when the wiki was unreachable or predates this */
+  wikiAugments: unknown | null;
   opggAll: unknown;
 }
 
@@ -36,7 +42,7 @@ export async function loadRawPatch(rawDir: string): Promise<string> {
 }
 
 export async function loadRawBundle(rawDir: string): Promise<StaticBundle> {
-  const [patch, ddragonItems, ddragonChampions, cdragonArena, opggAll, ddragonChampionFull] =
+  const [patch, ddragonItems, ddragonChampions, cdragonArena, opggAll, ddragonChampionFull, cherryAugments, wikiAugments] =
     await Promise.all([
       loadRawPatch(rawDir),
       readJson(path.join(rawDir, RAW_FILES.ddragonItems)),
@@ -45,8 +51,10 @@ export async function loadRawBundle(rawDir: string): Promise<StaticBundle> {
       readJson(path.join(rawDir, RAW_FILES.opggAll)),
       // Tolerant: raw dirs from before the championFull addition stay loadable.
       readJson(path.join(rawDir, RAW_FILES.ddragonChampionFull)).catch(() => null),
+      readJson(path.join(rawDir, RAW_FILES.cherryAugments)).catch(() => null),
+      readJson(path.join(rawDir, RAW_FILES.wikiAugments)).catch(() => null),
     ]);
-  return { patch, ddragonItems, ddragonChampions, ddragonChampionFull, cdragonArena, opggAll };
+  return { patch, ddragonItems, ddragonChampions, ddragonChampionFull, cdragonArena, cherryAugments, wikiAugments, opggAll };
 }
 
 /** Try to load a per-champion raw snapshot fixture; null when absent. */
@@ -73,6 +81,12 @@ export async function refreshRawBundle(rawDir: string, bundle: StaticBundle): Pr
     await writeRaw(RAW_FILES.ddragonChampionFull, JSON.stringify(bundle.ddragonChampionFull));
   }
   await writeRaw(RAW_FILES.cdragonArena, JSON.stringify(bundle.cdragonArena));
+  if (bundle.cherryAugments !== null && bundle.cherryAugments !== undefined) {
+    await writeRaw(RAW_FILES.cherryAugments, JSON.stringify(bundle.cherryAugments));
+  }
+  if (bundle.wikiAugments !== null && bundle.wikiAugments !== undefined) {
+    await writeRaw(RAW_FILES.wikiAugments, JSON.stringify(bundle.wikiAugments, null, 1));
+  }
   await writeRaw(RAW_FILES.opggAll, JSON.stringify(bundle.opggAll));
   return bytes;
 }

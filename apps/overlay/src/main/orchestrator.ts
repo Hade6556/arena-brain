@@ -1,6 +1,6 @@
 import { app, globalShortcut, ipcMain, screen, shell } from 'electron';
 import type { BrowserWindow } from 'electron';
-import { existsSync, mkdirSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { request as httpRequest } from 'node:http';
 import { request as httpsRequest } from 'node:https';
@@ -19,20 +19,30 @@ import {
   loadCatalogsFromSnapshotDir,
   loadAugmentIconHashes,
   deriveRoster,
+  SubteamTracker,
   extractChampSelectPicks,
   findLockfile,
   getChampSelectSession,
   AugmentTierProvider,
   ChampTierProvider,
   buildHint as computeBuildHint,
+  chooseOfferHint,
 } from '@arena-brain/core';
 // PURE entry only. Everything native (tesseract.js / sharp / node-screenshots)
 // is loaded through a dynamic import inside ensureOcrEngine() so a broken native
 // binary degrades OCR instead of killing the whole main process at import time.
 import { DEFAULT_16X9_PRESET, loadRegionPreset, probeOffer } from '@arena-brain/ocr';
-import { ARENA_GAME_MODE, IPC, STAT_SHARDS } from '@arena-brain/shared';
+import {
+  ARENA_GAME_MODE,
+  IPC,
+  SESSION_SUMMARY_FILE,
+  SessionSummarySchema,
+  STAT_SHARDS,
+} from '@arena-brain/shared';
+import type { SessionSummary } from '@arena-brain/shared';
 import type {
   AppSettings,
+  AudioCueKind,
   Catalogs,
   ChampionStatPriors,
   Clock,
@@ -60,11 +70,20 @@ import type {
   IncomeEdge,
   LiveClientError,
   PhaseChange,
+  RosterOptions,
 } from '@arena-brain/core';
 // type-only: erased at build time, so the native entry is never statically imported
 import type { OfferScanner } from '@arena-brain/ocr/native';
 import { CompanionServer, lanUrls } from './companionServer.js';
 import { SessionRecorder, realCapture } from './recorder.js';
+import {
+  deleteAllShots,
+  deleteSession,
+  deleteSessionShots,
+  listSessions,
+  pruneOldShots,
+  setSessionPlacement,
+} from './history.js';
 import type { Logger } from './log.js';
 import type { SettingsChangeEvent, SettingsStore } from './settings.js';
 
@@ -76,7 +95,31 @@ export interface OrchestratorDeps {
   logger: Logger;
 }
 
-type OcrStatus = 'off' | 'idle' | 'ok' | 'degraded';
+type OcrStatus = 'off' | 'killed' | 'idle' | 'ok' | 'degraded';
+
+interface ToastEntry {
+  message: string;
+  /** clock time after which the heartbeat prunes it */
+  expiresAt: number;
+  /** condition-scoped toasts ('ocr-init') are cleared when the condition recovers */
+  key?: string;
+}
+
+/** 'CommandOrControl+Shift+X' renders as 'Ctrl+Shift+X' in overlay copy. */
+function prettyAccelerator(accelerator: string): string {
+  return accelerator.replace(/CommandOrControl|CmdOrCtrl/g, process.platform === 'darwin' ? 'Cmd' : 'Ctrl');
+}
+
+/** "16.16.1" vs "16.15.1" — true when live's major.minor is ahead of local's. */
+function patchIsNewer(live: string, local: string): boolean {
+  const parse = (p: string): [number, number] => {
+    const [major, minor] = p.split('.').map((n) => Number(n));
+    return [major ?? 0, minor ?? 0];
+  };
+  const [lMaj, lMin] = parse(live);
+  const [cMaj, cMin] = parse(local);
+  return lMaj > cMaj || (lMaj === cMaj && lMin > cMin);
+}
 
 /**
  * Fixed probe cadence, all phases. Each tick is ONE frame grab + ~1ms of pixel
@@ -103,6 +146,13 @@ const PROBE_CLEAR_MISSES = 3;
 /** Republish cadence so a renderer that reloaded/attached late always converges. */
 const HEARTBEAT_MS = 2000;
 const MAX_TOASTS = 3;
+/** default toast lifetime — errors must not haunt the overlay all session */
+const TOAST_TTL_MS = 15_000;
+/** bounded OCR init retry backoff: transient failures (GPU reset, file lock) recover */
+const OCR_INIT_RETRY_DELAYS_MS = [30_000, 120_000, 300_000];
+/** banner scan cadence: burst until the first confirmed read anchors the round */
+const BANNER_SCAN_MS = 8_000;
+const BANNER_SCAN_BURST_MS = 2_000;
 const MAX_POLLER_ERRORS = 5;
 /** A scan needs this many recognised slots before it counts as shop evidence. */
 const OCR_MIN_MATCHED_SLOTS = 2;
@@ -136,6 +186,7 @@ export class Orchestrator {
   private phase: PhaseStateMachine | null = null;
   private roundTracker: RoundTracker | null = null;
   private pickTracker: PickTracker | null = null;
+  private subteams: SubteamTracker | null = null;
   private statsProvider: CachedStatsProvider | null = null;
 
   private liveStatus: LiveClientStatus = 'waiting';
@@ -149,7 +200,18 @@ export class Orchestrator {
   private priors: ChampionStatPriors | null = null;
   private statsChampionId: number | null = null;
   private statsInflight = false;
-  private toasts: string[] = [];
+  private toasts: ToastEntry[] = [];
+  private ocrInitAttempts = 0;
+  private ocrInitRetryTimer: ReturnType<typeof setTimeout> | null = null;
+  /** first confirmed banner read this game — until then the scan cadence bursts */
+  private bannerConfirmed = false;
+  /** set when DDragon reports a newer live patch than the bundled catalogs */
+  private staleData: { catalogPatch: string; livePatch: string } | null = null;
+  /** distinct legible-but-unmatched OCR reads this game — 2+ smells like new-patch augments */
+  private unmatchedLegibleTexts = new Set<string>();
+  private ocrStaleWarned = false;
+  /** augment id -> data URI (null = no icon on disk); cached, never re-stat per tick */
+  private readonly iconDataUrls = new Map<number, string | null>();
 
   private scanner: OfferScanner | null = null;
   private ocrEngine: { dispose(): Promise<void> } | null = null;
@@ -249,6 +311,7 @@ export class Orchestrator {
     });
 
     this.loadCatalogs();
+    this.pruneRecordings();
     this.buildSession();
     this.buildPoller();
     this.registerIpc();
@@ -283,6 +346,7 @@ export class Orchestrator {
       this.gameOverTimer = null;
     }
     this.endRecording();
+    this.cancelOcrInitRetry();
     this.stopOcrLoop('shutdown');
     this.disposeOcr();
     this.stopHeartbeat();
@@ -336,8 +400,59 @@ export class Orchestrator {
         champions: catalogs.champions.length,
       });
       this.initStatsProvider();
+      void this.checkPatchFreshness();
     }
     this.publish();
+  }
+
+  /**
+   * One DDragon versions.json fetch at startup: after a LoL patch the app used
+   * to degrade SILENTLY (new augments read as "not in the catalog", stale
+   * tiers) until the user remembered the manual refresh. Offline = no-op; the
+   * unmatched-OCR counter in onScanResult is the offline fallback signal.
+   */
+  private async checkPatchFreshness(): Promise<void> {
+    const catalogPatch = this.catalogs?.patch;
+    if (catalogPatch === undefined) return;
+    try {
+      const versions = await this.fetchJsonOnce('https://ddragon.leagueoflegends.com/api/versions.json');
+      const livePatch = Array.isArray(versions) ? versions[0] : undefined;
+      if (typeof livePatch !== 'string') return;
+      if (!patchIsNewer(livePatch, catalogPatch)) return;
+      this.staleData = { catalogPatch, livePatch };
+      this.logger.warn('catalogs', `static data is patch ${catalogPatch}, live is ${livePatch}`);
+      this.pushToast(`Game data is patch ${catalogPatch} — live is ${livePatch}. Run fetch-static.`, {
+        ttlMs: 60_000,
+      });
+      this.publish();
+    } catch (err) {
+      this.logger.debug('catalogs', 'patch freshness check skipped (offline?)', err);
+    }
+  }
+
+  private fetchJsonOnce(url: string): Promise<unknown> {
+    return new Promise((resolve, reject) => {
+      const target = new URL(url);
+      const req = httpsRequest(
+        { hostname: target.hostname, path: target.pathname, method: 'GET', timeout: 8_000 },
+        (res) => {
+          const chunks: Buffer[] = [];
+          res.on('data', (c: Buffer) => chunks.push(c));
+          res.on('end', () => {
+            try {
+              resolve(JSON.parse(Buffer.concat(chunks).toString('utf8')));
+            } catch (err) {
+              reject(err instanceof Error ? err : new Error(String(err)));
+            }
+          });
+        },
+      );
+      req.on('timeout', () => {
+        req.destroy(new Error('timeout'));
+      });
+      req.on('error', reject);
+      req.end();
+    });
   }
 
   private initStatsProvider(): void {
@@ -468,6 +583,7 @@ export class Orchestrator {
           this.logger.info('champselect', 'non-Arena lobby seen — clearing stale duo');
           this.duoChampionId = null;
           this.lastChampSelectSelfId = null;
+          this.subteams?.observeDuo(null);
         }
         return;
       }
@@ -487,6 +603,7 @@ export class Orchestrator {
 
       if (picks.teammateChampionId !== null && picks.teammateChampionId !== this.duoChampionId) {
         this.duoChampionId = picks.teammateChampionId;
+        this.subteams?.observeDuo(picks.teammateChampionId);
         this.logger.info('champselect', 'duo partner identified', {
           championId: picks.teammateChampionId,
         });
@@ -530,6 +647,7 @@ export class Orchestrator {
     this.phase = phase;
     this.roundTracker = roundTracker;
     this.pickTracker = new PickTracker(this.clock);
+    this.subteams = new SubteamTracker();
   }
 
   private buildPoller(): void {
@@ -626,6 +744,11 @@ export class Orchestrator {
     } catch (err) {
       this.logger.warn('session', 'pick tracker reset failed', err);
     }
+    try {
+      this.subteams?.reset();
+    } catch (err) {
+      this.logger.warn('session', 'subteam tracker reset failed', err);
+    }
     this.appendedResolvedSeqs.clear();
     this.lastTrayReadAt = Number.NEGATIVE_INFINITY;
     this.lastTrayOwnedKey = '';
@@ -638,6 +761,9 @@ export class Orchestrator {
     this.intel = null;
     this.goldPlan = null;
     this.lastBannerScanAt = Number.NEGATIVE_INFINITY;
+    this.bannerConfirmed = false;
+    this.unmatchedLegibleTexts.clear();
+    this.ocrStaleWarned = false;
     this.probeMisses = 0;
     this.probeSawOffer = false;
     this.lastFullScanAt = Number.NEGATIVE_INFINITY;
@@ -695,6 +821,23 @@ export class Orchestrator {
             this.publish();
           }
         }
+        /*
+         * Also the raw feed, for a different reason: meaningfulDiff does not
+         * compare `team`, so a tick whose ONLY change is the per-round
+         * ORDER/CHAOS flip — precisely the tick the tracker needs — never
+         * reaches the store's change event. Adding `team` to meaningfulDiff
+         * instead would cost ~30 extra engine runs a game for no other gain.
+         */
+        if (this.subteams?.observe(gs) === true) {
+          this.logger.info('subteams', 'new lobby partition observed', {
+            partitions: this.subteams.partitionsSeen,
+            confidence: this.subteams.map.confidence,
+          });
+          if (this.lastGs) {
+            this.runEngine(this.lastGs);
+            this.publish();
+          }
+        }
       } catch (err) {
         this.warnThrottled('normalize', 'poller', 'normalize failed — tick dropped', err);
       }
@@ -724,15 +867,19 @@ export class Orchestrator {
       if (!this.deps.settings.get().recordingEnabled || this.liveStatus !== 'live') return;
       if (this.recorder === null) {
         const rootDir = this.recordingsRoot();
+        // Screenshots are calibration-only (~1GB/game) and the live scanner
+        // never reads them back, so when they're off we never take them —
+        // capturing and deleting later would still pay the whole disk cost.
+        const keepScreenshots = this.deps.settings.get().keepScreenshots;
         // Late-binding closure: the recorder usually exists before the OCR
         // engine (first live tick vs first probe tick), so every capture
         // decides at call time whether a fresh probe frame is available.
         this.recorder = new SessionRecorder({
           rootDir,
           clock: this.clock,
-          captureFn: () => this.recorderCapture(),
+          captureFn: keepScreenshots ? () => this.recorderCapture() : null,
         });
-        this.logger.info('recorder', 'recording session started', { rootDir });
+        this.logger.info('recorder', 'recording session started', { rootDir, keepScreenshots });
       }
       const rawGold = raw.activePlayer?.currentGold;
       const gold = typeof rawGold === 'number' && Number.isFinite(rawGold) ? rawGold : undefined;
@@ -763,12 +910,86 @@ export class Orchestrator {
   private endRecording(): void {
     if (this.recorder === null) return;
     try {
+      // Sidecar BEFORE end(): a too-short session is deleted whole, and the
+      // recorder is closed for good after this — post-game data (the final
+      // pick, placement) can only land in the sidecar, never the JSONL.
+      this.recorder.writeSidecar(SESSION_SUMMARY_FILE, this.composeSessionSummary());
       this.recorder.end();
       this.logger.info('recorder', 'recording session ended');
     } catch (err) {
       this.logger.warn('recorder', 'ending the recording session failed', err);
     }
     this.recorder = null;
+  }
+
+  /**
+   * Startup retention sweep: each recorded game costs ~1GB in calibration
+   * PNGs, so an unmanaged corpus reaches double-digit GB in a week. Drops old
+   * screenshots only — game.jsonl and summary.json (the match history) always
+   * survive, and sessions with unresolved picks are spared for review.
+   */
+  private pruneRecordings(): void {
+    const settings = this.deps.settings.get();
+    try {
+      // Screenshots off => reclaim the whole back-catalogue, not just old
+      // sessions: turning the setting off must actually free the disk.
+      const result = settings.keepScreenshots
+        ? pruneOldShots(this.recordingsRoot(), settings.recordingsRetentionDays, this.clock.now())
+        : deleteAllShots(this.recordingsRoot());
+      if (result.sessions > 0) {
+        const freedMb = Math.round(result.freedBytes / 1_048_576);
+        this.logger.info('recorder', 'reclaimed calibration screenshots', {
+          sessions: result.sessions,
+          freedMb,
+          keepScreenshots: settings.keepScreenshots,
+        });
+        this.pushToast(`Freed ${freedMb} MB of screenshots`, { ttlMs: 20_000 });
+      }
+    } catch (err) {
+      this.logger.warn('recorder', 'recordings prune failed', err);
+    }
+  }
+
+  private composeSessionSummary(): SessionSummary {
+    const picks = (this.pickTracker?.history.picks ?? []).map((record) => ({
+      seq: record.seq,
+      kind: record.kind,
+      round: record.round,
+      resolvedName: record.resolvedName ?? null,
+      resolvedVia: record.resolvedVia,
+      certainty: record.certainty,
+      engineTopName: record.engineTopName ?? null,
+      tookEngineTop:
+        record.engineTopId !== undefined && record.resolvedId !== undefined
+          ? record.engineTopId === record.resolvedId
+          : null,
+      ...(record.resolvedVia === 'unresolved' && record.rawTexts !== undefined
+        ? { rawTexts: record.rawTexts }
+        : {}),
+    }));
+    const decided = picks.filter((p) => p.tookEngineTop !== null);
+    const duoProfile =
+      this.duoChampionId !== null
+        ? this.catalogs?.champions.find((c) => c.championId === this.duoChampionId)
+        : undefined;
+    const me = this.lastGs?.me;
+    return SessionSummarySchema.parse({
+      version: 1,
+      startedAt: null, // the indexer reads the authoritative stamp from the JSONL meta line
+      endedAt: new Date(this.clock.now()).toISOString(),
+      championName: me?.championName ?? null,
+      duoChampionName: duoProfile?.name ?? null,
+      finalRound: this.roundTracker?.estimate.round ?? null,
+      kda: me ? `${me.scores.kills}/${me.scores.deaths}/${me.scores.assists}` : null,
+      picks,
+      engineAgreement: {
+        took: decided.filter((p) => p.tookEngineTop === true).length,
+        decided: decided.length,
+      },
+      placement: null,
+      // an offer still open at recording end resolves later and is log-only
+      finalPickRecovered: !(this.offer !== null && this.probeSawOffer),
+    });
   }
 
   // --- game state ------------------------------------------------------------
@@ -855,6 +1076,18 @@ export class Orchestrator {
       });
   }
 
+  /**
+   * Single source of the roster inputs, so `computeEnemyIntel` and the engine
+   * context can never be derived from different assumptions about who is on
+   * whose team.
+   */
+  private rosterOptions(): RosterOptions {
+    return {
+      ...(this.duoChampionId !== null ? { duoChampionId: this.duoChampionId } : {}),
+      ...(this.subteams !== null ? { subteams: this.subteams.map } : {}),
+    };
+  }
+
   private engineContext(gs: GameState): EngineContext | null {
     if (!this.catalogs) return null;
     const estimate = (this.roundTracker?.estimate as RoundEstimate | undefined) ?? FALLBACK_ROUND;
@@ -870,7 +1103,7 @@ export class Orchestrator {
       catalogs: this.catalogs,
       round: estimate.round,
       gold: gs.activePlayer?.currentGold ?? 0,
-      roster: deriveRoster(gs, this.duoChampionId ?? undefined),
+      roster: deriveRoster(gs, this.rosterOptions()),
       ...(champProfile !== undefined ? { champProfile } : {}),
       ...(this.augmentTiers !== null ? { augmentTiers: this.augmentTiers } : {}),
       ...(this.champTiers !== null ? { champTiers: this.champTiers } : {}),
@@ -884,7 +1117,7 @@ export class Orchestrator {
   private runEngine(gs: GameState): void {
     try {
       this.intel = this.catalogs
-        ? (computeEnemyIntel(gs, this.catalogs, this.duoChampionId ?? undefined) as EnemyIntel)
+        ? (computeEnemyIntel(gs, this.catalogs, this.rosterOptions()) as EnemyIntel)
         : null;
     } catch (err) {
       this.intel = null;
@@ -911,7 +1144,8 @@ export class Orchestrator {
     }
     if (this.offer) {
       try {
-        this.rankedOptions = scoreOffer(this.offer, ctx) as RankedOption[];
+        const ranked = scoreOffer(this.offer, ctx) as RankedOption[];
+        this.rankedOptions = this.withIcons(this.offer, ranked);
       } catch (err) {
         this.rankedOptions = null;
         this.warnThrottled('score-offer', 'engine', 'scoreOffer failed', err);
@@ -919,7 +1153,67 @@ export class Orchestrator {
     }
   }
 
+  /**
+   * Attach augment artwork as data URIs. Deliberately NOT in scoring.ts: that
+   * package is pure and must not touch the filesystem. Augments only — item
+   * and shard icons are not downloaded. Missing files just leave iconUrl unset.
+   */
+  private withIcons(offer: DetectedOffer, options: RankedOption[]): RankedOption[] {
+    if (offer.kind !== 'augment' || this.catalogs === null) return options;
+    return options.map((option) => {
+      const slot = offer.slots.find((s) => s.slot === option.slot);
+      if (slot?.matchedId === undefined) return option;
+      const url = this.augmentIconDataUrl(slot.matchedId);
+      return url === null ? option : { ...option, iconUrl: url };
+    });
+  }
+
+  private augmentIconDataUrl(augmentId: number): string | null {
+    const cached = this.iconDataUrls.get(augmentId);
+    if (cached !== undefined) return cached;
+    let url: string | null = null;
+    try {
+      const info = this.catalogs?.augments.find((a) => a.id === augmentId);
+      if (info !== undefined) {
+        const file = join(
+          this.deps.appPaths.resourcesRoot,
+          'data',
+          'raw',
+          'icons',
+          'augments',
+          `${info.apiName}.png`,
+        );
+        if (existsSync(file)) {
+          url = `data:image/png;base64,${readFileSync(file).toString('base64')}`;
+        }
+      }
+    } catch (err) {
+      this.warnThrottled('icon-load', 'vm', 'augment icon load failed', err);
+    }
+    // negative results cached too: a missing icon must not re-stat every tick
+    this.iconDataUrls.set(augmentId, url);
+    return url;
+  }
+
   // --- publishing ------------------------------------------------------------
+
+  /**
+   * Human line the overlay renders in place of "Scanning…" for non-scanning
+   * OCR states. Without it a dead scanner is pixel-identical to "no offer
+   * yet" — the single most misleading state the overlay ever showed.
+   */
+  private ocrHint(): string | undefined {
+    switch (this.ocrStatus) {
+      case 'killed':
+        return `OCR paused — ${prettyAccelerator(this.deps.settings.get().hotkeys.killSwitch)} to resume`;
+      case 'off':
+        return 'OCR off — enable it in Settings';
+      case 'degraded':
+        return 'OCR degraded — see Diagnostics';
+      default:
+        return undefined;
+    }
+  }
 
   private publish(): void {
     let vm: OverlayViewModel;
@@ -935,10 +1229,13 @@ export class Orchestrator {
         intel: this.intel,
         offer: this.offer,
         rankedOptions: this.rankedOptions,
-        buildHint: this.buildHint,
+        // Single hint arbiter: reroll advice (actionable now) wins over the
+        // ambient archetype label — see engine/hints.ts.
+        buildHint: chooseOfferHint(this.offer, this.rankedOptions, this.buildHint, this.intel),
         goldPlan: this.goldPlan,
-        toasts: this.toasts,
+        toasts: this.activeToasts(),
         now: this.clock.now(),
+        ...(this.ocrHint() !== undefined ? { ocrHint: this.ocrHint() } : {}),
       });
     } catch (err) {
       this.warnThrottled('build-vm', 'vm', 'buildViewModel failed — nothing published', err);
@@ -1016,10 +1313,28 @@ export class Orchestrator {
     this.heartbeat = null;
   }
 
-  private pushToast(message: string): void {
-    if (this.toasts.includes(message)) return;
-    this.toasts.push(message);
+  private pushToast(message: string, opts: { ttlMs?: number; key?: string } = {}): void {
+    const expiresAt = this.clock.now() + (opts.ttlMs ?? TOAST_TTL_MS);
+    const existing = this.toasts.find((t) => t.message === message);
+    if (existing !== undefined) {
+      // re-raising an active toast extends it instead of duplicating it
+      existing.expiresAt = Math.max(existing.expiresAt, expiresAt);
+      return;
+    }
+    this.toasts.push({ message, expiresAt, ...(opts.key !== undefined ? { key: opts.key } : {}) });
     if (this.toasts.length > MAX_TOASTS) this.toasts = this.toasts.slice(-MAX_TOASTS);
+  }
+
+  /** Drop condition-scoped toasts whose condition recovered. */
+  private clearToast(key: string): void {
+    this.toasts = this.toasts.filter((t) => t.key !== key);
+  }
+
+  private activeToasts(): string[] {
+    const now = this.clock.now();
+    // pruned on every publish — the heartbeat guarantees expiry within 2s
+    this.toasts = this.toasts.filter((t) => t.expiresAt > now);
+    return this.toasts.map((t) => t.message);
   }
 
   private warnThrottled(key: string, scope: string, msg: string, err: unknown): void {
@@ -1121,9 +1436,14 @@ export class Orchestrator {
           name: s.name,
           searchName: s.searchName,
         })),
+        prismaticIds: new Set(
+          this.catalogs.items.filter((i) => i.kind === 'prismatic').map((i) => i.id),
+        ),
         preset: this.regionPreset,
       });
       if (this.ocrStatus === 'off' || this.ocrStatus === 'degraded') this.ocrStatus = 'idle';
+      this.ocrInitAttempts = 0;
+      this.clearToast('ocr-init');
       this.logger.info('ocr', 'engine initialised', {
         packaged: app.isPackaged,
         langPath: langPath ?? null,
@@ -1135,12 +1455,47 @@ export class Orchestrator {
       return true;
     } catch (err) {
       // A missing/incompatible native binary degrades OCR only — never a crash.
+      // Transient failures (GPU reset, file lock during an update) get a
+      // bounded retry instead of the old session-permanent death.
       this.ocrStatus = 'degraded';
       this.ocrInitFailed = true;
-      this.logger.error('ocr', 'engine init failed — OCR disabled for this session', err);
-      this.pushToast('OCR unavailable — see Diagnostics');
+      this.ocrInitAttempts += 1;
+      const delay = OCR_INIT_RETRY_DELAYS_MS[this.ocrInitAttempts - 1];
+      if (delay !== undefined) {
+        this.logger.error(
+          'ocr',
+          `engine init failed — retry ${this.ocrInitAttempts}/${OCR_INIT_RETRY_DELAYS_MS.length} in ${delay / 1000}s`,
+          err,
+        );
+        this.pushToast('OCR init failed — retrying', { key: 'ocr-init', ttlMs: delay });
+        this.scheduleOcrInitRetry(delay);
+      } else {
+        this.logger.error('ocr', 'engine init failed — OCR disabled for this session', err);
+        this.pushToast('OCR unavailable — see Diagnostics', { key: 'ocr-init', ttlMs: 60_000 });
+      }
       this.publish();
       return false;
+    }
+  }
+
+  private scheduleOcrInitRetry(delayMs: number): void {
+    this.cancelOcrInitRetry();
+    this.ocrInitRetryTimer = setTimeout(() => {
+      this.ocrInitRetryTimer = null;
+      if (this.ocrKilled || !this.ocrEnabled() || this.scanner !== null) return;
+      this.logger.info('ocr', 'retrying OCR engine init');
+      this.ocrInitFailed = false;
+      // if the game is not live, the flag reset alone lets the next
+      // startOcrLoop('live') attempt init again
+      this.startOcrLoop('init retry');
+    }, delayMs);
+    this.ocrInitRetryTimer.unref?.();
+  }
+
+  private cancelOcrInitRetry(): void {
+    if (this.ocrInitRetryTimer !== null) {
+      clearTimeout(this.ocrInitRetryTimer);
+      this.ocrInitRetryTimer = null;
     }
   }
 
@@ -1397,11 +1752,16 @@ export class Orchestrator {
    */
   private async maybeScanBanner(scanner: OfferScanner, frame: RawFrame): Promise<void> {
     const now = this.clock.now();
-    if (now - this.lastBannerScanAt < 8_000) return;
+    // Burst until the first confirmed read: a mid-game app start otherwise
+    // runs on a guessed round for up to 8s per correction chance. The burst
+    // reuses the shared probe frame — one extra crop+OCR, no extra capture.
+    const gate = this.bannerConfirmed ? BANNER_SCAN_MS : BANNER_SCAN_BURST_MS;
+    if (now - this.lastBannerScanAt < gate) return;
     this.lastBannerScanAt = now;
     try {
       const round = (await scanner.scanRoundBannerFrame(frame)) as number | null;
       if (round === null) return;
+      this.bannerConfirmed = true;
       const before = this.roundTracker?.estimate.round ?? null;
       this.roundTracker?.observeBanner(round);
       if (before !== round) {
@@ -1484,11 +1844,40 @@ export class Orchestrator {
       (matched === 2 && scores.every((s) => s >= OFFER_INSTANT_TWO_SLOT_SCORE));
     if (!instant && detected.frames < OFFER_MIN_FRAMES) return;
 
+    // Augment offers carry their round's rarity — resolve it from the first
+    // matched card so the panel's rarity chip has data (anvil rarity is set
+    // by the scanner's prismatic classification).
+    if (detected.kind === 'augment' && detected.rarity === undefined && this.catalogs) {
+      const firstId = detected.slots.find((s) => s.matchedId !== undefined)?.matchedId;
+      const rarity =
+        firstId !== undefined
+          ? this.catalogs.augments.find((a) => a.id === firstId)?.rarity
+          : undefined;
+      if (rarity !== undefined) detected = { ...detected, rarity };
+    }
+
     const previousKey = this.offerKey(this.offer);
     this.offer = detected;
     if (probeVisible) this.probeSawOffer = true;
     const key = this.offerKey(detected);
     if (key !== previousKey) {
+      // Legible reads that match nothing are the OFFLINE staleness signal: two
+      // distinct ones in a game almost always mean new-patch augments the
+      // bundled catalog predates (Glass Cannon / Transmute precedent).
+      for (const slot of detected.slots) {
+        if (slot.matchedId !== undefined) continue;
+        const raw = slot.rawText.replace(/\s+/g, ' ').trim();
+        if (raw.length >= 3) this.unmatchedLegibleTexts.add(raw.toLowerCase());
+      }
+      if (this.unmatchedLegibleTexts.size >= 2 && !this.ocrStaleWarned) {
+        this.ocrStaleWarned = true;
+        this.logger.warn('catalogs', 'multiple unrecognized legible cards — catalog likely stale', {
+          reads: [...this.unmatchedLegibleTexts],
+        });
+        this.pushToast('Unrecognized cards — game data may be behind the patch. Run fetch-static.', {
+          ttlMs: 60_000,
+        });
+      }
       try {
         // Elimination evidence: whatever is offered NOW cannot have been
         // picked earlier. Resolutions surface via the engine re-run below.
@@ -1506,9 +1895,24 @@ export class Orchestrator {
         scores: scores.map((s) => Number(s.toFixed(3))),
         names: detected.slots.map((slot) => slot.matchedName ?? slot.rawText),
       });
+      // Opt-in tone on a NEW offer only (key change) — never on rescans of the
+      // same board. Degraded pitch when a slot is still unmatched, so the
+      // player knows to glance without ever looking during a clean scan.
+      this.sendAudioCue(matched === detected.slots.length ? 'offer-ready' : 'offer-degraded');
     }
     if (this.lastGs) this.runEngine(this.lastGs);
     this.publish();
+  }
+
+  private sendAudioCue(kind: AudioCueKind): void {
+    if (!this.deps.settings.get().audioCues || this.ocrKilled) return;
+    const win = this.deps.overlayWindow;
+    if (win.isDestroyed()) return;
+    try {
+      win.webContents.send(IPC.audioCue, kind);
+    } catch (err) {
+      this.warnThrottled('audio-cue', 'vm', 'audio cue send failed', err);
+    }
   }
 
   private offerKey(offer: DetectedOffer | null): string | null {
@@ -1653,6 +2057,13 @@ export class Orchestrator {
         // otherwise the open session keeps appending until the game ends
         this.endRecording();
       }
+      if (changed.includes('keepScreenshots')) {
+        // The capture decision is made when the recorder is constructed, so
+        // close the open session: the next live tick builds one that honors
+        // the new setting. Then reclaim (or stop reclaiming) the back-catalogue.
+        this.endRecording();
+        this.pruneRecordings();
+      }
       if (changed.includes('companionEnabled') || changed.includes('companionPort')) {
         this.applyCompanionSettings(next);
       }
@@ -1668,10 +2079,14 @@ export class Orchestrator {
       if (this.ocrKilled) this.logger.info('ocr', 'kill switch cleared by settings');
       this.ocrKilled = false;
       this.ocrInitFailed = false;
+      this.ocrInitAttempts = 0;
+      this.cancelOcrInitRetry();
+      this.clearToast('ocr-init');
       this.ocrStatus = 'idle';
       this.startOcrLoop('settings');
       return;
     }
+    this.cancelOcrInitRetry();
     this.stopOcrLoop('disabled in settings');
     this.disposeOcr();
     this.ocrStatus = 'off';
@@ -1705,12 +2120,26 @@ export class Orchestrator {
       else win.showInactive();
     });
     this.tryRegister(hotkeys.killSwitch, () => {
-      this.logger.warn('hotkeys', 'kill switch pressed — OCR off, overlay hidden');
-      this.ocrKilled = true;
-      this.stopOcrLoop('kill switch');
-      this.disposeOcr();
-      this.ocrStatus = 'off';
-      if (!this.deps.overlayWindow.isDestroyed()) this.deps.overlayWindow.hide();
+      // Toggle: the panic button is only safe to press if one more press
+      // brings the helper back — recovery used to require the control panel.
+      if (this.ocrKilled) {
+        this.logger.info('hotkeys', 'kill switch released — OCR resuming, overlay shown');
+        this.ocrKilled = false;
+        this.ocrInitFailed = false;
+        this.ocrInitAttempts = 0;
+        this.ocrStatus = this.ocrEnabled() ? 'idle' : 'off';
+        const win = this.deps.overlayWindow;
+        if (!win.isDestroyed() && !win.isVisible()) win.showInactive();
+        if (this.ocrEnabled()) this.startOcrLoop('kill switch released');
+      } else {
+        this.logger.warn('hotkeys', 'kill switch pressed — OCR paused, overlay hidden');
+        this.ocrKilled = true;
+        this.cancelOcrInitRetry();
+        this.stopOcrLoop('kill switch');
+        this.disposeOcr();
+        this.ocrStatus = 'killed';
+        if (!this.deps.overlayWindow.isDestroyed()) this.deps.overlayWindow.hide();
+      }
       this.publish();
     });
     this.logger.info('hotkeys', 'hotkeys registered', hotkeys);
@@ -1729,7 +2158,16 @@ export class Orchestrator {
 
   private registerIpc(): void {
     // idempotent: a restart must not hit "second handler for channel"
-    for (const channel of [IPC.replayControl, IPC.diagnosticsGet, IPC.logsTail, IPC.companionInfo]) {
+    for (const channel of [
+      IPC.replayControl,
+      IPC.diagnosticsGet,
+      IPC.logsTail,
+      IPC.companionInfo,
+      IPC.historyList,
+      IPC.historyDeleteShots,
+      IPC.historyDeleteSession,
+      IPC.historySetPlacement,
+    ]) {
       ipcMain.removeHandler(channel);
     }
     for (const channel of [IPC.interactivitySet, IPC.recordingsOpen, IPC.logsOpen]) {
@@ -1789,9 +2227,29 @@ export class Orchestrator {
     });
 
     ipcMain.handle(IPC.companionInfo, (): CompanionInfo | null => this.companionInfo());
+
+    ipcMain.handle(IPC.historyList, () => listSessions(this.recordingsRoot()));
+    ipcMain.handle(IPC.historyDeleteShots, (_event, name: string) => {
+      deleteSessionShots(this.recordingsRoot(), name);
+    });
+    ipcMain.handle(IPC.historyDeleteSession, (_event, name: string) => {
+      deleteSession(this.recordingsRoot(), name);
+    });
+    ipcMain.handle(IPC.historySetPlacement, (_event, name: string, placement: number) => {
+      setSessionPlacement(this.recordingsRoot(), name, placement);
+    });
   }
 
   private diagnostics(): DiagnosticsSnapshot {
+    const unmatchedLegible = this.unmatchedLegibleTexts.size;
+    const staleData =
+      this.staleData !== null || unmatchedLegible >= 2
+        ? {
+            catalogPatch: this.staleData?.catalogPatch ?? this.catalogs?.patch ?? 'unknown',
+            livePatch: this.staleData?.livePatch ?? null,
+            unmatchedLegible,
+          }
+        : null;
     return {
       liveStatus: this.liveStatus,
       phase: this.phase?.phase ?? 'UNKNOWN',
@@ -1801,6 +2259,7 @@ export class Orchestrator {
       lastPollerErrors: this.pollerErrors.map((e) => ({ ...e })),
       logFile: this.logger.filePath,
       companion: this.companionInfo(),
+      staleData,
     };
   }
 

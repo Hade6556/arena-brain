@@ -206,7 +206,10 @@ button:hover {
 .diag-chips .chip-ocr-ok { background: #12603a; border-color: #3ddc84; color: #eafff3; }
 .diag-chips .chip-ocr-idle { background: #2b303b; border-color: #4a5261; color: #c3ccd8; }
 .diag-chips .chip-ocr-off { background: #23272f; border-color: #3a4150; color: #9aa5b1; }
+.diag-chips .chip-ocr-killed { background: #5c2430; border-color: #ff6b8a; color: #ffe9ee; }
 .diag-chips .chip-ocr-degraded { background: #8a5b10; border-color: #ffb43a; color: #fff6e4; }
+
+.diag-chips .chip-stale { background: #7a2440; border-color: #ff6b8a; color: #ffe9ee; }
 
 .diag-table {
   border-collapse: collapse;
@@ -353,3 +356,54 @@ button:hover {
   min-height: 420px;
   pointer-events: auto;
 }
+
+/* --- History tab ----------------------------------------------------------- */
+
+.history-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+  color: #c3ccd8;
+  font-size: 13px;
+}
+
+.history-session {
+  border: 1px solid #333a47;
+  border-radius: 8px;
+  margin-bottom: 8px;
+  background: #1c2028;
+  overflow: hidden;
+}
+
+.history-session-head {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  padding: 8px 12px;
+  cursor: pointer;
+  font-size: 13px;
+}
+
+.history-session-head:hover { background: #232833; }
+
+.history-stamp { color: #9aa5b1; font-variant-numeric: tabular-nums; }
+.history-champ { font-weight: 700; color: #e8ecf3; }
+.history-duo { color: #9aa5b1; }
+.history-kda { color: #c3ccd8; font-variant-numeric: tabular-nums; }
+.history-agreement { color: #7fd1a0; }
+.history-placement { color: #ffb43a; font-weight: 700; }
+.history-size { margin-left: auto; color: #6d7686; }
+
+.history-session-body { padding: 10px 12px 12px; border-top: 1px solid #333a47; }
+
+.history-picks { width: 100%; border-collapse: collapse; font-size: 12px; margin-bottom: 10px; }
+.history-picks th { text-align: left; color: #9aa5b1; font-weight: 600; padding: 3px 6px; }
+.history-picks td { padding: 3px 6px; border-top: 1px solid #262c36; color: #dfe5ee; }
+.history-pick-unresolved td { color: #d7b06a; }
+.history-rawtexts { color: #6d7686; font-size: 11px; }
+.history-deviation { color: #9aa5b1; }
+
+.history-placement-picker { display: flex; align-items: center; gap: 6px; margin-bottom: 10px; font-size: 12px; color: #c3ccd8; }
+.history-actions { display: flex; gap: 8px; }
+.history-actions .danger { border-color: #7a2440; color: #ff9aad; }

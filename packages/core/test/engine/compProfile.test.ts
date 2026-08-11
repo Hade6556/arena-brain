@@ -5,30 +5,57 @@ import { makeCatalogs, makeGameState, makeItem, makePlayer } from './fixtures.js
 const catalogs = makeCatalogs();
 
 describe('computeEnemyIntel', () => {
-  it('groups enemies by team, sums kills, excludes self and teammates', () => {
+  /*
+   * Grouping comes from the recovered subteam map, NEVER from the `team`
+   * string — that string is a per-round side assignment shared by several
+   * trios, and grouping by it dropped half the lobby from the enemy pool.
+   */
+  it('groups enemies by recovered subteam, sums kills, excludes self and teammates', () => {
     const gs = makeGameState([
-      makePlayer({ championName: 'Garen', championId: 86, team: '1', isSelf: true }),
-      makePlayer({ championName: 'Soraka', championId: 16, team: '1' }),
+      makePlayer({ championName: 'Garen', championId: 86, team: 'ORDER', isSelf: true }),
+      makePlayer({ championName: 'Soraka', championId: 16, team: 'CHAOS' }),
+      makePlayer({ championName: 'Lulu', championId: 117, team: 'ORDER' }),
       makePlayer({
         championName: 'Ahri',
         championId: 103,
-        team: '2',
+        team: 'ORDER',
         scores: { kills: 4, deaths: 0, assists: 1, creepScore: 0, wardScore: 0 },
       }),
       makePlayer({
         championName: 'Darius',
         championId: 122,
-        team: '2',
+        team: 'CHAOS',
         scores: { kills: 2, deaths: 1, assists: 0, creepScore: 0, wardScore: 0 },
       }),
-      makePlayer({ championName: 'Soraka', championId: 16, team: '3' }),
+      makePlayer({ championName: 'Yasuo', championId: 157, team: 'ORDER' }),
     ]);
-    const intel = computeEnemyIntel(gs, catalogs);
+    const intel = computeEnemyIntel(gs, catalogs, {
+      subteams: {
+        confidence: 'all',
+        myTeamId: 0,
+        members: {
+          0: ['Garen#TST', 'Soraka#TST', 'Lulu#TST'],
+          1: ['Ahri#TST', 'Darius#TST'],
+          2: ['Yasuo#TST'],
+        },
+        teamIdByPlayer: {
+          'Garen#TST': 0,
+          'Soraka#TST': 0,
+          'Lulu#TST': 0,
+          'Ahri#TST': 1,
+          'Darius#TST': 1,
+          'Yasuo#TST': 2,
+        },
+        partitionsSeen: 3,
+        degraded: false,
+      },
+    });
     expect(intel.teams).toHaveLength(2);
-    const team2 = intel.teams.find((t) => t.teamKey === '2')!;
+    const team2 = intel.teams.find((t) => t.teamKey === 'T2')!;
     expect(team2.champions).toEqual(['Ahri', 'Darius']);
     expect(team2.kills).toBe(6);
-    expect(intel.teams.map((t) => t.teamKey)).not.toContain('1');
+    // My own trio is never a threat bucket.
+    expect(intel.teams.map((t) => t.teamKey)).not.toContain('T1');
   });
 
   it('clamps axes to 0..1 and keeps apShare+adShare <= 1', () => {

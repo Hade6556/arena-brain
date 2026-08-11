@@ -1,36 +1,39 @@
 import { describe, expect, it } from 'vitest';
 import { OverlayViewModelSchema, type EnemyIntel, type RankedOption } from '@arena-brain/shared';
 import { buildViewModel, type VmInputs } from '../../src/engine/viewModel.js';
-import { makeGameState, makePlayer } from './fixtures.js';
+import { makeAxes, makeGameState, makePlayer, makeTeamThreat } from './fixtures.js';
 
 function makeIntelVmFixture(): EnemyIntel {
   return {
     overall: { apShare: 0.62, adShare: 0.3, tankiness: 0.4, healing: 0.6, cc: 0.3 },
+    overallAxes: makeAxes(),
+    liveTeamCount: 4,
+    grouping: 'all',
     teams: [
-      {
-        teamKey: '2',
+      makeTeamThreat({
+        teamKey: 'T2',
         champions: ['Ahri', 'Darius'],
         kills: 6,
         profile: { apShare: 0.5, adShare: 0.4, tankiness: 0.4, healing: 0.3, cc: 0.4 },
-      },
-      {
-        teamKey: '3',
+      }),
+      makeTeamThreat({
+        teamKey: 'T3',
         champions: ['Soraka'],
         kills: 1,
         profile: { apShare: 0.7, adShare: 0.1, tankiness: 0.2, healing: 0.9, cc: 0.4 },
-      },
-      {
-        teamKey: '4',
+      }),
+      makeTeamThreat({
+        teamKey: 'T4',
         champions: ['Garen', 'Garen'],
         kills: 9,
         profile: { apShare: 0.0, adShare: 0.6, tankiness: 0.8, healing: 0.3, cc: 0.2 },
-      },
-      {
-        teamKey: '5',
+      }),
+      makeTeamThreat({
+        teamKey: 'T5',
         champions: ['Ahri'],
         kills: 3,
         profile: { apShare: 0.9, adShare: 0.1, tankiness: 0.2, healing: 0.1, cc: 0.5 },
-      },
+      }),
     ],
   };
 }
@@ -100,11 +103,15 @@ describe('buildViewModel', () => {
 
   it('summarizes enemy intel and picks top 3 teams by kills', () => {
     const vm = buildViewModel(makeInputs());
-    expect(vm.enemyIntel!.summary).toBe('Lobby leans AP (62%) · heavy healing');
+    // How many teams remain leads the summary — the single most orienting fact
+    // late in a game, and free now that subteam grouping is recovered.
+    expect(vm.enemyIntel!.summary).toBe('4 teams left · Lobby leans AP (62%) · heavy healing');
     expect(vm.enemyIntel!.apSharePct).toBe(62);
     expect(vm.enemyIntel!.adSharePct).toBe(30);
     expect(vm.enemyIntel!.topThreats).toHaveLength(3);
-    expect(vm.enemyIntel!.topThreats.map((t) => t.teamLabel)).toEqual(['4', '2', '5']);
+    expect(vm.enemyIntel!.liveTeams).toBe(4);
+    expect(vm.enemyIntel!.grouping).toBe('all');
+    expect(vm.enemyIntel!.topThreats.map((t) => t.teamLabel)).toEqual(['T4', 'T2', 'T5']);
     expect(vm.enemyIntel!.topThreats[0]!.kills).toBe(9);
   });
 

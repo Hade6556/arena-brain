@@ -67,3 +67,47 @@ describe('duoFit01', () => {
     expect(duoFit01(teammates, priors)).toBe(0.5);
   });
 });
+
+describe('duoCandidateFit01', () => {
+  const base = 0.5;
+  const profile = (extra: Partial<import('@arena-brain/shared').ChampionBaseline>) =>
+    ({
+      championId: 1,
+      ddragonId: 'P',
+      name: 'P',
+      searchName: 'p',
+      ap: 0.3,
+      ad: 0.3,
+      tank: 0.3,
+      heal: 0.2,
+      cc: 0.2,
+      ...extra,
+    }) as import('@arena-brain/shared').ChampionBaseline;
+
+  it('no partner profile keeps the base untouched', async () => {
+    const { duoCandidateFit01 } = await import('../../src/engine/synergy.js');
+    expect(duoCandidateFit01(base, undefined, new Set(['ad']))).toEqual({ value: base, role: null });
+  });
+
+  it('frontline partner lifts damage candidates, not defensive ones', async () => {
+    const { duoCandidateFit01 } = await import('../../src/engine/synergy.js');
+    const leona = profile({ engage: 'tank-frontline', tank: 0.8 });
+    expect(duoCandidateFit01(base, leona, new Set(['crit'])).role).toBe('frontline');
+    expect(duoCandidateFit01(base, leona, new Set(['crit'])).value).toBeCloseTo(0.56);
+    expect(duoCandidateFit01(base, leona, new Set(['armor'])).role).toBeNull();
+  });
+
+  it('squishy carry partner lifts peel/defensive candidates', async () => {
+    const { duoCandidateFit01 } = await import('../../src/engine/synergy.js');
+    const jinx = profile({ classes: ['Marksman'], ad: 0.9, tank: 0.1 });
+    expect(duoCandidateFit01(base, jinx, new Set(['cc'])).role).toBe('carry');
+    expect(duoCandidateFit01(base, jinx, new Set(['ap'])).role).toBeNull();
+  });
+
+  it('enchanter partner lifts sustained-output candidates', async () => {
+    const { duoCandidateFit01 } = await import('../../src/engine/synergy.js');
+    const lulu = profile({ engage: 'enchanter', classes: ['Support'] });
+    expect(duoCandidateFit01(base, lulu, new Set(['onhit'])).role).toBe('enchanter');
+    expect(duoCandidateFit01(base, lulu, new Set(['movement'])).role).toBeNull();
+  });
+});

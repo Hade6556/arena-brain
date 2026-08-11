@@ -161,6 +161,30 @@ export function SettingsTab() {
             value={draft.recordingsDir ?? 'Documents/ArenaBrain/recordings'}
           />
         </label>
+        <label
+          className="row"
+          title="~1GB per game. Nothing in the live pipeline reads them back — they exist only for offline OCR calibration, and `pnpm verify:corpus` asserts nothing without them. Match history and replay data are unaffected."
+        >
+          <input
+            type="checkbox"
+            checked={draft.keepScreenshots}
+            onChange={(e) => patch('keepScreenshots', e.target.checked)}
+          />
+          Keep calibration screenshots (~1GB per game — needed for verify:corpus)
+        </label>
+        {draft.keepScreenshots && (
+          <label className="row" title="Match history is never pruned">
+            Delete screenshots older than (days, 0 = keep forever)
+            <input
+              type="number"
+              min={0}
+              value={draft.recordingsRetentionDays}
+              onChange={(e) =>
+                patch('recordingsRetentionDays', Math.max(0, Number(e.target.value) || 0))
+              }
+            />
+          </label>
+        )}
         <div className="row">
           <button onClick={() => bridge.openRecordings?.()}>Open recordings folder</button>
         </div>
@@ -168,6 +192,14 @@ export function SettingsTab() {
 
       <fieldset>
         <legend>Overlay</legend>
+        <label className="row">
+          <input
+            type="checkbox"
+            checked={draft.audioCues}
+            onChange={(e) => patch('audioCues', e.target.checked)}
+          />
+          Audio cues (short tone when an offer scan is ready)
+        </label>
         <label className="row">
           <input
             type="checkbox"

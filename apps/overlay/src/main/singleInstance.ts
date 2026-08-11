@@ -63,26 +63,79 @@ export function acquireSentinel(port = SENTINEL_PORT): Promise<SentinelResult> {
 }
 
 /**
+ * wmic emits UTF-16LE under redirection on some systems and ASCII on others.
+ * A UTF-16LE buffer read as utf8 becomes "N\0o\0d\0e\0", so sniff the NULs
+ * rather than assuming either.
+ */
+export function decodeWmic(buf: Buffer): string {
+  const probe = buf.subarray(0, 64);
+  const nulls = probe.filter((b) => b === 0).length;
+  return buf.toString(nulls > probe.length / 4 ? 'utf16le' : 'utf8');
+}
+
+/**
  * Legacy packaged builds predate the sentinel: if ArenaBrain.exe is already
  * running it holds no sentinel port, so the port check alone cannot see it.
- * Windows-only process scan; excludeOwnProcess when we ARE the packaged exe.
+ * Windows-only process scan.
+ *
+ * Returns the PIDs rather than a boolean, so the caller can LOG which process
+ * made it quit. "Another ArenaBrain is already running" with no evidence is
+ * unfalsifiable from a user's log — and a false positive here does not degrade
+ * the app, it stops it from starting at all.
+ *
+ * On Windows an Electron app's helpers (GPU, renderers, utility, crashpad) all
+ * run under the SAME ArenaBrain.exe image name, so identity cannot come from
+ * the name. Our own pid and everything descended from it is us; whatever is
+ * left is a genuinely separate install. `excludePids` seeds that set with any
+ * pids the caller already knows are ours.
  */
-export function packagedAppRunning(excludePid?: number): Promise<boolean> {
-  if (process.platform !== 'win32') return Promise.resolve(false);
+export function packagedAppPids(excludePids: readonly number[] = []): Promise<number[]> {
+  if (process.platform !== 'win32') return Promise.resolve([]);
+  const excluded = new Set(excludePids);
   return new Promise((resolve) => {
+    // PARENT pids, not just pids. Measured on a real launch: the guard saw
+    // ArenaBrain.exe 8796 (us), 21020 and 9308 — the latter two being our own
+    // GPU/crashpad helpers, which Electron runs under the SAME image name.
+    // app.getAppMetrics() did not list them yet at whenReady (it reported only
+    // [8796]), so no Electron-side list can be trusted here; descent from our
+    // own pid is the only sound test.
     execFile(
-      'tasklist',
-      ['/FI', 'IMAGENAME eq ArenaBrain.exe', '/FO', 'CSV', '/NH'],
-      { timeout: 3_000, windowsHide: true },
-      (err, stdout) => {
+      'wmic',
+      ['process', 'where', "name='ArenaBrain.exe'", 'get', 'ProcessId,ParentProcessId', '/format:csv'],
+      // wmic writes UTF-16LE when redirected: read bytes and decode, or every
+      // row arrives as "N o d e , ..." and matches nothing.
+      { timeout: 3_000, windowsHide: true, encoding: 'buffer' },
+      (err, stdoutBuf) => {
+        // Fail OPEN, and note that wmic is absent on Windows 11 24H2+, where
+        // this degrades to sentinel-only by design. A false positive does not
+        // degrade the app, it stops it from ever starting — exactly the bug
+        // this replaces. A false negative merely risks two overlays for
+        // someone still running a pre-sentinel build.
         if (err) {
-          resolve(false);
+          resolve([]);
           return;
         }
-        const pids = [...stdout.matchAll(/"ArenaBrain\.exe","(\d+)"/g)]
-          .map((m) => Number(m[1]))
-          .filter((pid) => pid !== excludePid);
-        resolve(pids.length > 0);
+        const stdout = decodeWmic(stdoutBuf);
+        // csv rows are Node,ParentProcessId,ProcessId
+        const rows = [...stdout.matchAll(/^[^,\r\n]*,(\d+),(\d+)\s*$/gm)].map((m) => ({
+          ppid: Number(m[1]),
+          pid: Number(m[2]),
+        }));
+
+        // Everything descended from us is us: walk down from our own pid until
+        // the set stops growing (helpers may be grandchildren, not children).
+        const ours = new Set<number>([process.pid, ...excluded]);
+        for (let grew = true; grew; ) {
+          grew = false;
+          for (const { pid, ppid } of rows) {
+            if (!ours.has(pid) && ours.has(ppid)) {
+              ours.add(pid);
+              grew = true;
+            }
+          }
+        }
+
+        resolve(rows.map((r) => r.pid).filter((pid) => !ours.has(pid)));
       },
     );
   });

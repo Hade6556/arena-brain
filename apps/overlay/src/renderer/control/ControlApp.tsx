@@ -2,12 +2,14 @@ import { useState } from 'react';
 import { SettingsTab } from './tabs/SettingsTab.js';
 import { ReplayTab } from './tabs/ReplayTab.js';
 import { DiagnosticsTab } from './tabs/DiagnosticsTab.js';
+import { HistoryTab } from './tabs/HistoryTab.js';
 import { ScenariosTab } from './tabs/ScenariosTab.js';
 
-type TabId = 'settings' | 'replay' | 'diagnostics' | 'scenarios';
+type TabId = 'settings' | 'history' | 'replay' | 'diagnostics' | 'scenarios';
 
 const TABS: Array<{ id: TabId; label: string }> = [
   { id: 'settings', label: 'Settings' },
+  { id: 'history', label: 'History' },
   { id: 'replay', label: 'Replay' },
   { id: 'diagnostics', label: 'Diagnostics' },
   // renamed from "Scenarios": it was mistaken for live state during the field test
@@ -34,6 +36,7 @@ export function ControlApp() {
       </header>
       <main className="control-main">
         {tab === 'settings' && <SettingsTab />}
+        {tab === 'history' && <HistoryTab />}
         {tab === 'replay' && <ReplayTab />}
         {tab === 'diagnostics' && <DiagnosticsTab />}
         {tab === 'scenarios' && <ScenariosTab />}

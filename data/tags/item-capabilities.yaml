@@ -1,0 +1,484 @@
+# Curated Arena ITEM capability graph (numeric ddragon id -> capabilities).
+# Source descriptions: data/raw/ddragon-item.json, patch 16.15.1.
+#
+# Same closed vocabulary as data/tags/capabilities.yaml on purpose: an ITEM that
+# provides onhit-effect is the payload an AUGMENT re-proccing on-hit multiplies,
+# and Vulnerability says so outright ("your ITEM and damage-over-time effects can
+# critically strike"). The graph is cross-kind.
+#
+# Authored from item text, then adversarially verified (15 of 174 corrected).
+# deadWithout survives on exactly one item: verification killed the other claim,
+# which is why unverified prerequisites are never shipped.
+items:
+  3430:  # Rite Of Ruin
+    provides: [ap-source, ability-frequency, crit-chance, heal-shield-source]
+    wants: [crit-chance, ability-frequency, heal-amp]
+  4010:  # Bloodletter's Curse
+    provides: [ap-source, tank-stats, ability-frequency, resist-shred]
+    wants: [ability-damage, dot-source]
+  4011:  # Sword of Blossoming Dawn
+    provides: [ap-source, tank-stats, heal-amp, ability-frequency, attack-frequency, onhit-effect, heal-shield-source]
+    wants: [onhit-retrigger, heal-amp, attack-frequency]
+  4015:  # Perplexity
+    provides: [ap-source, movespeed-source, pen-source, dmg-amp]
+    wants: [ability-damage]
+  4016:  # Wordless Promise
+    provides: [ap-source, heal-amp, ability-frequency]
+    wants: [ap-source]
+  4017:  # Hellfire Hatchet
+    provides: [ad-source, pen-source, dot-source, pct-hp-damage]
+    wants: [dot-crits, ability-frequency, dmg-amp]
+  222065:  # Shurelya's Battlesong
+    provides: [ap-source, ability-frequency, movespeed-source]
+    wants: [movespeed-payoff]
+  222502:  # Unending Despair
+    provides: [tank-stats, ability-frequency, heal-shield-source]
+    wants: [heal-amp, dmg-amp]
+  222503:  # Blackfire Torch
+    provides: [ap-source, ability-frequency, dot-source]
+    wants: [dot-crits, dmg-amp, ability-frequency]
+  222504:  # Kaenic Rookern
+    provides: [tank-stats, heal-shield-source]
+    wants: [heal-amp]
+  222510:  # Dusk and Dawn
+    provides: [tank-stats, ap-source, ability-frequency, attack-frequency, attack-damage-proc, onhit-effect, onhit-retrigger, heal-shield-source]
+    wants: [onhit-effect, ability-frequency, attack-frequency]
+  222512:  # Fiendhunter Bolts
+    provides: [attack-frequency, crit-chance, movespeed-source, ability-frequency, crit-to-damage, attack-damage-proc]
+    wants: [crit-chance, ability-frequency, attack-frequency]
+  222517:  # Endless Hunger
+    provides: [ad-source, sustain-source, ability-frequency]
+    wants: [ad-source]
+  222522:  # Actualizer
+    provides: [ap-source, ability-frequency, dmg-amp, heal-amp]
+    wants: [ability-damage, heal-shield-source, ability-frequency]
+  222523:  # Hexoptics C44
+    provides: [ad-source, crit-chance, dmg-amp]
+    wants: [attack-frequency, crit-chance]
+  222524:  # Bandlepipes
+    provides: [tank-stats, ability-frequency, movespeed-source, attack-frequency, cc-payoff]
+    wants: [cc-source]
+  222525:  # Protoplasm Harness
+    provides: [tank-stats, ability-frequency, heal-shield-source, movespeed-source]
+    wants: [heal-amp]
+  222526:  # Whispering Circlet
+    provides: [tank-stats, heal-amp]
+    wants: [heal-shield-source]
+  222530:  # Diadem of Songs
+    provides: [tank-stats, heal-amp, heal-shield-source]
+    wants: [heal-shield-source, heal-crits]
+  223003:  # Archangel's Staff
+    provides: [ap-source, ability-frequency]
+  223004:  # Manamune
+    provides: [ad-source, ability-frequency]
+  223026:  # Guardian Angel
+    provides: [ad-source, tank-stats]
+  223031:  # Infinity Edge
+    provides: [ad-source, crit-chance, crit-to-damage]
+    wants: [crit-chance, attack-frequency]
+  223032:  # Yun Tal Wildarrows
+    provides: [ad-source, attack-frequency, crit-chance]
+    wants: [crit-to-damage, attack-frequency]
+  223033:  # Mortal Reminder
+    provides: [ad-source, pen-source, crit-chance]
+  223036:  # Lord Dominik's Regards
+    provides: [ad-source, pen-source, crit-chance]
+  223039:  # Atma's Reckoning
+    provides: [tank-stats, crit-chance]
+    wants: [crit-to-damage, tank-stats]
+  223040:  # Seraph's Embrace
+    provides: [ap-source, ability-frequency, heal-shield-source]
+    wants: [heal-amp]
+  223042:  # Muramana
+    provides: [ad-source, ability-frequency, onhit-effect]
+    wants: [onhit-retrigger, attack-frequency]
+  223046:  # Phantom Dancer
+    provides: [attack-frequency, movespeed-source, crit-chance]
+    wants: [crit-to-damage, movespeed-payoff]
+  223050:  # Zeke's Convergence
+    provides: [tank-stats, ability-frequency, dot-source, cc-source]
+    wants: [dot-crits, cc-payoff]
+  223053:  # Sterak's Gage
+    provides: [tank-stats, ad-source, heal-shield-source]
+    wants: [heal-amp]
+  223065:  # Spirit Visage
+    provides: [tank-stats, ability-frequency, heal-amp]
+    wants: [heal-shield-source, sustain-source]
+  223068:  # Sunfire Aegis
+    provides: [tank-stats, ability-frequency, dot-source]
+    wants: [dot-crits, dmg-amp]
+  223069:  # Void Immolation
+    provides: [tank-stats, ability-frequency, dot-source, sustain-source]
+    wants: [dot-crits, dmg-amp]
+  223071:  # Black Cleaver
+    provides: [ad-source, tank-stats, ability-frequency, resist-shred, movespeed-source]
+    wants: [attack-damage-proc, ability-damage, attack-frequency]
+  223072:  # Bloodthirster
+    provides: [ad-source, sustain-source, heal-shield-source]
+    wants: [attack-frequency, heal-amp]
+  223073:  # Experimental Hexplate
+    provides: [ad-source, attack-frequency, tank-stats, ability-frequency, movespeed-source]
+  223074:  # Ravenous Hydra
+    provides: [ad-source, ability-frequency, sustain-source, attack-damage-proc]
+    wants: [attack-frequency, ad-source]
+  223075:  # Thornmail
+    provides: [tank-stats]
+  223078:  # Trinity Force
+    provides: [ad-source, attack-frequency, tank-stats, ability-frequency, attack-damage-proc, movespeed-source]
+    wants: [ability-frequency, attack-frequency]
+  223084:  # Heartsteel
+    provides: [tank-stats, attack-damage-proc]
+    wants: [tank-stats]
+  223085:  # Runaan's Hurricane
+    provides: [attack-frequency, crit-chance, movespeed-source, onhit-retrigger]
+    wants: [onhit-effect, crit-chance, attack-frequency]
+  223087:  # Statikk Shiv
+    provides: [ad-source, ap-source, attack-frequency, movespeed-source, attack-damage-proc, onhit-retrigger]
+    wants: [onhit-effect, attack-frequency]
+  223089:  # Rabadon's Deathcap
+    provides: [ap-source, dmg-amp]
+    wants: [ap-source, ability-damage]
+  223091:  # Wit's End
+    provides: [attack-frequency, tank-stats, onhit-effect, movespeed-source]
+    wants: [onhit-retrigger, movespeed-payoff]
+  223094:  # Rapid Firecannon
+    provides: [attack-frequency, crit-chance, movespeed-source, attack-damage-proc]
+    wants: [attack-frequency, movespeed-source]
+  223095:  # Stormrazor
+    provides: [ad-source, attack-frequency, crit-chance, attack-damage-proc, movespeed-source]
+    wants: [attack-frequency, movespeed-source]
+  223100:  # Lich Bane
+    provides: [ap-source, movespeed-source, ability-frequency, onhit-effect]
+    wants: [ability-frequency, onhit-retrigger]
+  223102:  # Banshee's Veil
+    provides: [ap-source, tank-stats]
+  223107:  # Redemption
+    provides: [ap-source, ability-frequency, heal-amp, heal-shield-source]
+    wants: [heal-crits, heal-amp]
+  223109:  # Knight's Vow
+    provides: [tank-stats, ability-frequency, sustain-source]
+  223110:  # Frozen Heart
+    provides: [tank-stats, ability-frequency]
+  223115:  # Nashor's Tooth
+    provides: [ap-source, attack-frequency, ability-frequency, onhit-effect, ap-to-attack]
+    wants: [ap-source, onhit-retrigger]
+  223116:  # Rylai's Crystal Scepter
+    provides: [ap-source, tank-stats, cc-source]
+    wants: [cc-payoff, ability-damage]
+  223118:  # Malignance
+    provides: [ap-source, ability-frequency, dot-source, resist-shred]
+    wants: [ability-damage, dot-crits]
+  223119:  # Winter's Approach
+    provides: [tank-stats, ability-frequency]
+  223121:  # Fimbulwinter
+    provides: [tank-stats, ability-frequency, heal-shield-source, cc-payoff]
+    wants: [cc-source, heal-amp]
+  223124:  # Guinsoo's Rageblade
+    provides: [ad-source, ap-source, attack-frequency, onhit-effect, onhit-retrigger]
+    wants: [onhit-effect, attack-frequency]
+  223135:  # Void Staff
+    provides: [ap-source, pen-source]
+    wants: [ability-damage]
+  223137:  # Cryptbloom
+    provides: [ap-source, pen-source, ability-frequency, heal-shield-source]
+    wants: [ability-damage, heal-amp]
+  223139:  # Mercurial Scimitar
+    provides: [ad-source, tank-stats, sustain-source, movespeed-source]
+  223142:  # Youmuu's Ghostblade
+    provides: [ad-source, pen-source, movespeed-source]
+    wants: [movespeed-payoff]
+  223143:  # Randuin's Omen
+    provides: [tank-stats, cc-source]
+  223146:  # Hextech Gunblade
+    provides: [ap-source, ad-source, sustain-source, cc-source, ability-damage]
+  223152:  # Hextech Rocketbelt
+    provides: [ap-source, tank-stats, ability-frequency, ability-damage, movespeed-source]
+  223153:  # Blade of The Ruined King
+    provides: [ad-source, attack-frequency, sustain-source, onhit-effect, pct-hp-damage, cc-source]
+    wants: [onhit-retrigger, attack-frequency]
+  223156:  # Maw of Malmortius
+    provides: [ad-source, ability-frequency, tank-stats, heal-shield-source, sustain-source]
+  223157:  # Zhonya's Hourglass
+    provides: [ap-source, tank-stats]
+  223161:  # Spear of Shojin
+    provides: [ad-source, tank-stats, ability-frequency, dmg-amp]
+    wants: [ability-damage, ability-frequency]
+  223165:  # Morellonomicon
+    provides: [ap-source, tank-stats, ability-frequency]
+  223172:  # Zephyr
+    provides: [attack-frequency, movespeed-source, ability-frequency]
+    wants: [movespeed-payoff]
+  223181:  # Hullbreaker
+    provides: [ad-source, tank-stats, movespeed-source, attack-damage-proc]
+    wants: [attack-frequency]
+  223190:  # Locket of the Iron Solari
+    provides: [tank-stats, ability-frequency, heal-shield-source]
+    wants: [heal-amp]
+  223222:  # Mikael's Blessing
+    provides: [tank-stats, heal-amp, heal-shield-source]
+    wants: [heal-amp, heal-crits]
+  223302:  # Terminus
+    provides: [ad-source, attack-frequency, onhit-effect, tank-stats, pen-source]
+    wants: [onhit-retrigger, attack-frequency]
+  223504:  # Ardent Censer
+    provides: [ap-source, heal-amp, movespeed-source, attack-frequency, onhit-effect]
+    wants: [heal-shield-source, onhit-retrigger, attack-frequency]
+    deadWithout: [heal-shield-source]
+  223508:  # Essence Reaver
+    provides: [ad-source, ability-frequency, crit-chance, attack-damage-proc, onhit-effect]
+    wants: [ability-frequency, onhit-retrigger]
+  223742:  # Dead Man's Plate
+    provides: [tank-stats, movespeed-source, attack-damage-proc, cc-source, movespeed-payoff]
+    wants: [movespeed-source]
+  223748:  # Titanic Hydra
+    provides: [ad-source, tank-stats, onhit-effect, attack-damage-proc]
+    wants: [tank-stats, onhit-retrigger, attack-frequency]
+  223814:  # Edge of Night
+    provides: [ad-source, pen-source, tank-stats]
+  224004:  # Spectral Cutlass
+    provides: [ad-source, pen-source]
+  224005:  # Imperial Mandate
+    provides: [ap-source, ability-frequency, cc-payoff, dmg-amp]
+    wants: [cc-source, ability-damage]
+  224401:  # Force of Nature
+    provides: [tank-stats, movespeed-source]
+  224403:  # The Golden Spatula
+    provides: [ad-source, ap-source, attack-frequency, crit-chance, tank-stats, ability-frequency, movespeed-source, sustain-source]
+  224628:  # Horizon Focus
+    provides: [ap-source, ability-frequency]
+  224629:  # Cosmic Drive
+    provides: [ap-source, tank-stats, ability-frequency, movespeed-source]
+    wants: [movespeed-payoff, ability-damage]
+  224633:  # Riftmaker
+    provides: [ap-source, tank-stats, ability-frequency, dmg-amp, sustain-source]
+    wants: [tank-stats, ability-damage]
+  224645:  # Shadowflame
+    provides: [ap-source, pen-source, ability-crits, dot-crits, dmg-amp]
+    wants: [ability-damage, dot-source]
+  224646:  # Stormsurge
+    provides: [ap-source, pen-source, movespeed-source, ability-damage]
+    wants: [ability-damage, movespeed-payoff]
+  226333:  # Death's Dance
+    provides: [ad-source, ability-frequency, tank-stats, sustain-source]
+  226609:  # Chempunk Chainsword
+    provides: [ad-source, tank-stats, ability-frequency]
+  226610:  # Sundered Sky
+    provides: [ad-source, tank-stats, ability-frequency, attack-damage-proc, heal-shield-source]
+    wants: [crit-to-damage]
+  226616:  # Staff of Flowing Water
+    provides: [ap-source, heal-amp, ability-frequency]
+    wants: [heal-shield-source]
+  226617:  # Moonstone Renewer
+    provides: [ap-source, tank-stats, ability-frequency, heal-shield-source, heal-amp]
+    wants: [heal-shield-source]
+  226620:  # Echoes of Helia
+    provides: [ap-source, tank-stats, ability-frequency, heal-shield-source, ability-damage]
+    wants: [heal-shield-source]
+  226621:  # Dawncore
+    provides: [ap-source, heal-amp]
+    wants: [heal-shield-source]
+  226630:  # Goredrinker
+    provides: [ad-source, tank-stats, ability-frequency, sustain-source, ability-damage, heal-shield-source]
+  226631:  # Stridebreaker
+    provides: [ad-source, attack-frequency, tank-stats, attack-damage-proc, cc-source, movespeed-source]
+    wants: [cc-payoff, movespeed-payoff]
+  226653:  # Liandry's Anguish
+    provides: [ap-source, tank-stats, dot-source, pct-hp-damage, dmg-amp]
+    wants: [dot-crits]
+  226655:  # Luden's Echo
+    provides: [ap-source, ability-frequency, ability-damage]
+    wants: [ability-crits]
+  226657:  # Rod of Ages
+    provides: [ap-source, tank-stats, sustain-source]
+  226662:  # Iceborn Gauntlet
+    provides: [tank-stats, ability-frequency, onhit-effect, attack-damage-proc, cc-source]
+    wants: [ability-frequency, onhit-retrigger]
+  226664:  # Hollow Radiance
+    provides: [tank-stats, ability-frequency, dot-source]
+    wants: [dot-crits]
+  226665:  # Jak'Sho, The Protean
+    provides: [tank-stats]
+  226672:  # Kraken Slayer
+    provides: [ad-source, attack-frequency, movespeed-source, attack-damage-proc, onhit-effect]
+    wants: [onhit-retrigger, attack-frequency]
+  226673:  # Immortal Shieldbow
+    provides: [ad-source, crit-chance, heal-shield-source]
+    wants: [crit-to-damage]
+  226675:  # Navori Flickerblades
+    provides: [attack-frequency, crit-chance, movespeed-source, ability-frequency]
+    wants: [ability-damage, crit-to-damage]
+  226676:  # The Collector
+    provides: [ad-source, pen-source, crit-chance]
+    wants: [crit-to-damage]
+  226692:  # Eclipse
+    provides: [ad-source, ability-frequency, heal-shield-source]
+  226693:  # Prowler's Claw
+    provides: [ad-source, pen-source, ability-frequency, pct-hp-damage, dmg-amp]
+  226694:  # Serylda's Grudge
+    provides: [ad-source, pen-source, ability-frequency, cc-source]
+    wants: [cc-payoff]
+  226695:  # Serpent's Fang
+    provides: [ad-source, pen-source]
+  226696:  # Axiom Arc
+    provides: [ad-source, pen-source, ability-frequency, dmg-amp]
+    wants: [ability-damage]
+  226697:  # Hubris
+    provides: [ad-source, pen-source, ability-frequency]
+  226698:  # Profane Hydra
+    provides: [ad-source, pen-source, ability-frequency, attack-damage-proc, ability-damage]
+  226699:  # Voltaic Cyclosword
+    provides: [ad-source, pen-source, ability-frequency, attack-damage-proc, pct-hp-damage]
+    wants: [ability-frequency]
+  226701:  # Opportunity
+    provides: [ad-source, pen-source, movespeed-source]
+    wants: [movespeed-payoff]
+  228001:  # Anathema's Chains
+    provides: [tank-stats, ability-frequency]
+    wants: [cc-source]
+  228002:  # Wooglet's Witchcap
+    provides: [ap-source, tank-stats, ability-frequency]
+    wants: [ap-source, ability-damage]
+  228003:  # Deathblade
+    provides: [ad-source, crit-chance, crit-to-damage, pen-source]
+    wants: [crit-chance]
+  228004:  # Adaptive Helm
+    provides: [tank-stats, sustain-source, movespeed-source, dot-source]
+  228005:  # Obsidian Cleaver
+    provides: [ad-source, tank-stats, ability-frequency, resist-shred, movespeed-source]
+    wants: [attack-frequency]
+  228006:  # Sanguine Blade
+    provides: [ad-source, attack-frequency, ability-frequency, sustain-source, attack-damage-proc, ability-damage]
+  228008:  # Runeglaive
+    provides: [ad-source, ap-source, attack-frequency, ability-frequency, tank-stats, movespeed-source, crit-chance]
+  228020:  # Abyssal Mask
+    provides: [tank-stats, ability-frequency, dmg-amp]
+    wants: [ability-damage]
+  443054:  # Darksteel Talons
+    provides: [attack-frequency, tank-stats, movespeed-source, onhit-effect]
+    wants: [onhit-retrigger, attack-frequency]
+  443055:  # Fulmination
+    provides: [ad-source, attack-frequency, movespeed-source, attack-damage-proc, pct-hp-damage]
+    wants: [attack-frequency]
+  443056:  # Demon King's Crown
+    provides: [tank-stats, ad-source, ap-source, attack-frequency]
+  443058:  # Shield of Molten Stone
+    provides: [tank-stats]
+  443059:  # Cloak of Starry Night
+    provides: [tank-stats]
+  443060:  # Sword of the Divine
+    provides: [ad-source, ap-source, crit-chance, crit-to-damage]
+    wants: [crit-chance]
+  443061:  # Force Of Entropy
+    provides: [tank-stats, ability-frequency, crit-chance]
+    wants: [cc-source, crit-chance]
+  443062:  # Sanguine Gift
+    provides: [ap-source, ability-frequency, heal-amp, heal-shield-source]
+    wants: [ability-damage]
+  443063:  # Eleisa's Miracle
+    provides: [tank-stats, ability-frequency, heal-amp]
+    wants: [heal-shield-source, sustain-source]
+  443064:  # Talisman Of Ascension
+    provides: [ad-source, ap-source, attack-frequency, ability-frequency, crit-chance, tank-stats, pen-source, sustain-source, movespeed-source, heal-amp]
+  443069:  # Hamstringer
+    provides: [ad-source, attack-frequency, crit-chance, dot-source, cc-source]
+    wants: [crit-chance, dot-crits]
+  443079:  # Turbo Chemtank
+    provides: [tank-stats, ad-source, ap-source]
+  443081:  # Hexbolt Companion
+    provides: [ad-source, attack-frequency, movespeed-source, onhit-retrigger, attack-damage-proc]
+    wants: [onhit-effect]
+  443083:  # Warmog's Armor
+    provides: [tank-stats, movespeed-source, sustain-source]
+  443090:  # Reaper's Toll
+    provides: [ad-source, ap-source, attack-frequency, movespeed-source, onhit-effect, pct-hp-damage]
+    wants: [onhit-retrigger, attack-frequency]
+  443193:  # Gargoyle Stoneplate
+    provides: [tank-stats, ability-frequency, movespeed-source, heal-shield-source]
+    wants: [heal-amp]
+  444636:  # Night Harvester
+    provides: [ap-source, tank-stats, ability-frequency, movespeed-source, ability-damage]
+    wants: [movespeed-payoff]
+  444637:  # Demonic Embrace
+    provides: [ap-source, tank-stats, movespeed-source]
+  444644:  # Crown of the Shattered Queen
+    provides: [ap-source, tank-stats, ability-frequency]
+  446632:  # Divine Sunderer
+    provides: [ad-source, tank-stats, ability-frequency, attack-damage-proc, heal-shield-source]
+    wants: [ability-frequency, heal-amp]
+  446656:  # Everfrost
+    provides: [ap-source, tank-stats, ability-frequency, ability-damage, cc-source]
+    wants: [cc-payoff]
+  446667:  # Radiant Virtue
+    provides: [tank-stats, heal-amp, ability-frequency, heal-shield-source]
+    wants: [heal-amp, heal-crits]
+  446671:  # Galeforce
+    provides: [ad-source, attack-frequency, crit-chance, movespeed-source, ability-damage]
+  446691:  # Duskblade of Draktharr
+    provides: [ad-source, pen-source, ability-frequency, dmg-amp]
+    wants: [ability-damage]
+  447100:  # Mirage Blade
+    provides: [ad-source, ap-source, attack-frequency, movespeed-source, onhit-effect, ability-frequency]
+    wants: [attack-frequency, onhit-retrigger]
+  447101:  # Gambler's Blade
+    provides: [attack-frequency, ability-frequency, movespeed-source]
+  447102:  # Reality Fracture
+    provides: [ap-source, attack-frequency, tank-stats, ability-damage, attack-damage-proc]
+  447103:  # Hemomancer's Helm
+    provides: [ad-source, ability-frequency, sustain-source, tank-stats, heal-shield-source]
+    wants: [sustain-source]
+  447104:  # Innervating Locket
+    provides: [ap-source, ability-frequency, tank-stats, heal-shield-source, movespeed-source]
+    wants: [ability-frequency]
+  447105:  # Empyrean Promise
+    provides: [ap-source, heal-amp, ability-frequency, heal-shield-source]
+    wants: [heal-amp]
+  447106:  # Dragonheart
+    provides: [tank-stats, ad-source, ap-source, attack-frequency, ability-frequency]
+    wants: [tank-stats, ad-source, ap-source, attack-frequency, ability-frequency]
+  447107:  # Decapitator
+    provides: [ad-source, ap-source, attack-frequency, movespeed-source, ability-frequency, dmg-amp]
+    wants: [attack-frequency, ability-frequency, ability-damage]
+  447108:  # Runecarver
+    provides: [ap-source, ability-frequency, movespeed-source, ability-damage, attack-damage-proc]
+    wants: [attack-frequency, movespeed-source]
+  447109:  # Cruelty
+    provides: [ap-source, tank-stats, ability-damage, cc-payoff]
+    wants: [cc-source]
+  447110:  # Moonflair Spellblade
+    provides: [ap-source, tank-stats, attack-frequency, ability-frequency]
+    wants: [onhit-effect, ability-frequency, attack-frequency]
+  447111:  # Overlord's Bloodmail
+    provides: [ad-source, tank-stats]
+    wants: [tank-stats]
+  447112:  # Flesheater
+    provides: [ad-source, ap-source, tank-stats, ability-frequency, resist-shred]
+    wants: [ability-damage, attack-damage-proc]
+  447113:  # Detonation Orb
+    provides: [ap-source, pen-source, ability-frequency, ability-damage, dmg-amp]
+    wants: [ability-damage, cc-source]
+  447114:  # Reverberation
+    provides: [tank-stats, attack-frequency, onhit-effect, onhit-retrigger, cc-payoff]
+    wants: [onhit-effect, cc-source, attack-frequency]
+  447115:  # Regicide
+    provides: [ad-source, pen-source, movespeed-source]
+  447116:  # Kinkou Jitte
+    provides: [ad-source, ap-source, tank-stats, ability-frequency, pct-hp-damage, movespeed-source]
+    wants: [movespeed-payoff]
+  447118:  # Pyromancer's Cloak
+    provides: [ad-source, ap-source, tank-stats, ability-frequency, dot-source, movespeed-source, heal-shield-source]
+    wants: [dot-source, dot-crits]
+  447119:  # Lightning Rod
+    provides: [tank-stats, ability-frequency, ability-damage, pct-hp-damage, cc-source, heal-shield-source]
+    wants: [ability-frequency]
+  447120:  # Diamond-Tipped Spear
+    provides: [ad-source, ap-source, attack-frequency, dmg-amp]
+    wants: [ability-damage, attack-damage-proc]
+  447121:  # Twilight's Edge
+    provides: [ad-source, ap-source, ability-frequency, attack-frequency, dot-source]
+    wants: [ad-source, ap-source]
+  447122:  # Black Hole Gauntlet
+    provides: [tank-stats, ability-frequency, onhit-effect, cc-source, ability-damage, cc-payoff]
+    wants: [attack-frequency, cc-source, onhit-retrigger]
+  447123:  # Puppeteer
+    provides: [attack-frequency, heal-amp, ability-frequency, cc-source]
+    wants: [attack-frequency, heal-shield-source, cc-payoff]

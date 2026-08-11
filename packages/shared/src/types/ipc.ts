@@ -1,6 +1,19 @@
 import type { OverlayViewModel } from './viewModel.js';
 import type { AppSettings } from './settings.js';
 import type { RegionFrac } from './offers.js';
+import type { SessionSummary } from './sessionSummary.js';
+
+/** One recorded session as the History tab sees it. */
+export interface SessionInfo {
+  /** directory basename (timestamp-shaped, sortable) — the IPC key */
+  name: string;
+  /** absolute path, display only */
+  dir: string;
+  sizeBytes: number;
+  shotCount: number;
+  /** null when neither a sidecar exists nor a derivation succeeded */
+  summary: SessionSummary | null;
+}
 
 /** IPC channel names + payload contracts (main <-> renderers). */
 
@@ -24,6 +37,16 @@ export const IPC = {
   logsOpen: 'logs:open',
   /** invoke -> CompanionInfo | null (phone mode) */
   companionInfo: 'companion:info',
+  /** main -> overlay renderer, push: play a short audio cue (opt-in setting) */
+  audioCue: 'audio:cue',
+  /** invoke -> SessionInfo[] (History tab) */
+  historyList: 'history:list',
+  /** invoke(name) — delete a session's calibration PNGs, keep JSONL + summary */
+  historyDeleteShots: 'history:delete-shots',
+  /** invoke(name) — delete a whole session directory */
+  historyDeleteSession: 'history:delete-session',
+  /** invoke(name, placement 1..8) — record the game's placement in summary.json */
+  historySetPlacement: 'history:set-placement',
   /**
    * renderer -> main: quit the whole app.
    *
@@ -51,16 +74,26 @@ export interface CompanionInfo {
   clients: number;
 }
 
+export type AudioCueKind = 'offer-ready' | 'offer-degraded';
+
 export interface DiagnosticsSnapshot {
   liveStatus: 'waiting' | 'wrong-mode' | 'live';
   phase: 'UNKNOWN' | 'SHOP' | 'COMBAT';
-  ocr: 'off' | 'idle' | 'ok' | 'degraded';
+  ocr: 'off' | 'killed' | 'idle' | 'ok' | 'degraded';
   counters: { polls: number; vmPushes: number; scans: number; scanHits: number };
   /** clock time of the last scan that recognised an offer, null before the first */
   lastScanHitAt: number | null;
   lastPollerErrors: PollerErrorVm[];
   logFile: string;
   companion: CompanionInfo | null;
+  /** non-null when the bundled catalogs look behind the live game */
+  staleData: {
+    catalogPatch: string;
+    /** live DDragon patch when the online check fired; null = offline signal only */
+    livePatch: string | null;
+    /** distinct legible-but-unmatched OCR reads this game */
+    unmatchedLegible: number;
+  } | null;
 }
 
 export interface CalibrationSavePayload {
@@ -76,6 +109,8 @@ export interface ReplayControlPayload {
 /** Typed surface exposed on window.arenaBrain by the preload script. */
 export interface PreloadApi {
   onVmUpdate(cb: (vm: OverlayViewModel) => void): () => void;
+  /** optional so older preload builds remain assignable */
+  onAudioCue?(cb: (kind: AudioCueKind) => void): () => void;
   getSettings(): Promise<AppSettings>;
   setSettings(patch: Partial<AppSettings>): Promise<AppSettings>;
   setInteractive(interactive: boolean): void;
@@ -88,4 +123,9 @@ export interface PreloadApi {
   getCompanionInfo?(): Promise<CompanionInfo | null>;
   /** Quit ArenaBrain entirely (control panel "Quit ArenaBrain" button). */
   quitApp?(): void;
+  /** History tab (all optional so older preload builds remain assignable). */
+  listSessions?(): Promise<SessionInfo[]>;
+  deleteSessionShots?(name: string): Promise<void>;
+  deleteSession?(name: string): Promise<void>;
+  setSessionPlacement?(name: string, placement: number): Promise<void>;
 }

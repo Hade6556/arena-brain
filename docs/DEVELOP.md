@@ -56,9 +56,9 @@ pnpm --filter @arena-brain/overlay package:win
 On Windows, `scripts/stage-win.ts` runs against your native platform, so it's simpler than the
 Mac cross-build path. The `release-gate` script (`pnpm --filter @arena-brain/overlay release-gate`)
 launches the **packaged** app against the replay server and asserts logging, phone mode, and a live
-view-model — it currently targets the macOS app bundle path, so on Windows either point it at
-`release\win-unpacked\ArenaBrain.exe` (one path constant in `scripts/release-gate.ts`) or just run
-the packaged exe by hand before shipping. **Do not skip this step** — v0.1 shipped broken precisely
+view-model. It discovers the binary per platform — `release\win-unpacked\ArenaBrain.exe` on Windows,
+`release/mac*/ArenaBrain.app` on macOS — and tears the process tree down with `taskkill /T` on
+Windows, so it runs unmodified on both. **Do not skip this step** — v0.1 shipped broken precisely
 because the packaged app was never launched.
 
 ## 6. Push to your own GitHub

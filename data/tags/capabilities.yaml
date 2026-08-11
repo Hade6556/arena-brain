@@ -1,0 +1,642 @@
+# Curated Arena augment CAPABILITY graph (apiName -> what it gives / wants / needs).
+# Source descriptions: data/raw/cdragon-arena.json, patch 16.15.1.
+#
+# This is the SYNERGY layer. data/tags/augments.yaml answers "what kind of thing
+# is this" (demand-side ranking); this answers "what does it MULTIPLY". Tokens are
+# the closed vocabulary in packages/shared/src/types/capabilities.ts — unknown
+# tokens are dropped at catalog-build time rather than silently trusted.
+#
+#   provides    capabilities it gives the build
+#   wants       capabilities that multiply it (it still works alone)
+#   deadWithout capabilities without which it is nearly inert — rare by design
+#
+# Augments with no entry are plain stat sticks and score exactly as before.
+augments:
+  AcceleratingSorcery:  # Accelerating Sorcery
+    provides: [ability-frequency]
+  ADAPt:  # ADAPt
+    provides: [ad-to-ap, ap-source]
+    wants: [ad-source]
+    # conversion payout scales with bonus AD owned
+  AimForTheHead:  # Aim for the Head
+    provides: [crit-chance, crit-to-damage]
+    wants: [crit-chance]
+    # Only crit chance above the cap converts, so extra crit chance scales the conversion; it supplies some itself.
+  AllForYou:  # All For You
+    provides: [heal-amp]
+    deadWithout: [heal-shield-source]
+    # Purely a multiplier on heals/shields cast on allies; inert with none.
+  AndMyAxe:  # And My Axe!
+    provides: [ability-damage, cc-source, resist-shred]
+  ApexInventor:  # Apex Inventor
+    provides: [ability-frequency]
+  Augment405:  # Augment 405
+    provides: [dmg-amp]
+  AugmentedPower:  # Augmented Power
+    provides: [dmg-amp]
+    wants: [dot-source, attack-damage-proc]
+    # only amplifies augment and item damage, so it scales with proc and burn payloads
+  BacktoBasics:  # Back To Basics
+    provides: [dmg-amp, heal-amp, ability-frequency]
+    wants: [ability-damage, heal-shield-source]
+    # amps ability damage and healing, so it multiplies those payloads
+  BannerofCommand:  # Banner of Command
+    provides: [ap-source, ad-source, attack-frequency, tank-stats]
+  BigBrain:  # Big Brain
+    provides: [heal-shield-source, tank-stats]
+    wants: [heal-amp]
+    deadWithout: [ap-source]
+    # the shield is granted strictly per unit of Ability Power and is amplified by shield power
+  BladeWaltz:  # Blade Waltz
+    provides: [ability-damage]
+    wants: [onhit-effect]
+    # each of its dashes applies 50% on-hit damage
+  BloodBrother:  # Blood Brother
+    provides: [dot-source, ad-source]
+    wants: [dot-crits, attack-frequency]
+    # stacking bleed is a DoT applied per attack/ability, so DoT crits and attack rate scale it
+  BluntForce:  # Blunt Force
+    provides: [ad-source]
+  Bodyguard:  # Bodyguard
+    provides: [heal-shield-source, tank-stats]
+  BreadAndButter:  # Bread And Butter
+    provides: [ability-frequency]
+  BreadAndCheese:  # Bread And Cheese
+    provides: [ability-frequency]
+  BreadAndJam:  # Bread And Jam
+    provides: [ability-frequency]
+  BreadSandwich:  # Bread Sandwich
+    provides: [ability-frequency, movespeed-source]
+  BuffBuddies:  # Buff Buddies
+    provides: [dot-source, onhit-effect, cc-source, ability-frequency, sustain-source]
+  Castle:  # Castle
+    provides: [movespeed-source, heal-shield-source, tank-stats]
+  CelestialBody:  # Celestial Body
+    provides: [tank-stats]
+  CenterOfTheUniverse:  # Center of the Universe
+    provides: [ability-damage]
+  Cerberus:  # Cerberus
+    provides: [attack-frequency, attack-damage-proc, dmg-amp]
+  Chauffeur:  # Chauffeur
+    provides: [ability-frequency, attack-frequency]
+    wants: [movespeed-source]
+    # it exports your bonus move speed to your ally, so bonus move speed makes it better
+  CircleofDeath:  # Circle of Death
+    provides: [ability-damage]
+    wants: [heal-amp, heal-shield-source]
+    # damage is a percentage of healing done, so it is inert without healing and scales with heal amplification
+  Clothesline:  # Clothesline
+    provides: [dot-source]
+  ClownCollege:  # Clown College
+    provides: [attack-damage-proc, pct-hp-damage, cc-source]
+  ComboMaster:  # Combo Master
+    provides: [ability-damage, attack-damage-proc, movespeed-source]
+  ContractKiller:  # Contract Killer
+    provides: [dmg-amp]
+  CourageoftheColossus:  # Courage of the Colossus
+    provides: [cc-payoff, heal-shield-source, tank-stats]
+    wants: [cc-source]
+    # Shield only triggers on immobilize or ground, so more CC means more shielding.
+  CraftingPrisStatAnvil:  # Gain a Prismatic Stat Anvil
+    provides: [tank-stats, pen-source, movespeed-source, heal-amp, sustain-source]
+  CriticalHealing:  # Critical Healing
+    provides: [heal-crits, crit-chance]
+    wants: [heal-amp, crit-chance]
+    deadWithout: [heal-shield-source]
+    # it only enables crits on heals and shields, so with no heal or shield output it does nothing
+  DarkBlessing:  # Dark Blessing
+    provides: [ability-frequency]
+    deadWithout: [heal-shield-source]
+    # Stacks only accrue when you heal or shield an allied champion; with no heal/shield it never triggers.
+  Dashing:  # Dashing
+    provides: [ability-frequency]
+  DawnbringersResolve:  # Dawnbringer's Resolve
+    provides: [heal-shield-source, sustain-source]
+    wants: [heal-amp]
+    # it is a heal, so healing amplification scales it
+  Deathtouch:  # Deathtouch
+    provides: [onhit-effect]
+    wants: [attack-frequency]
+    # stacks and damage accrue per attack landed
+  DefensiveManeuvers:  # Defensive Maneuvers
+    provides: [heal-shield-source, movespeed-source]
+    wants: [heal-amp]
+    # its shield and heal output scale directly with heal and shield amplification
+  Deft:  # Deft
+    provides: [attack-frequency]
+  Dematerialize:  # Dematerialize
+    provides: [ap-source, ad-source]
+  DemonsDance:  # Demon's Dance
+    provides: [attack-damage-proc, heal-shield-source, movespeed-source, tank-stats]
+  Desecrator:  # Desecrator
+    provides: [cc-payoff, tank-stats]
+    wants: [cc-source]
+    # Stacks only accrue when you immobilize, so more CC means more resists.
+  Despoil:  # Despoil
+    provides: [movespeed-source]
+  DieAnotherDay:  # Die Another Day
+    provides: [heal-shield-source]
+  DiveBomber:  # Dive Bomber
+    provides: [pct-hp-damage]
+  DivineIntervention:  # Divine Intervention
+    provides: [tank-stats]
+  DontBlink:  # Don't Blink
+    provides: [dmg-amp, movespeed-payoff]
+    wants: [movespeed-source]
+    # bonus damage scales per 10 move speed above the target, so surplus move speed is the fuel
+  DontChase:  # Don't Chase
+    provides: [dot-source]
+  Doomsayer:  # Doomsayer
+    provides: [ap-source, ad-source]
+    wants: [ability-frequency]
+    # Cursed Power accrues per ability hit on champions
+  DrawYourSword:  # Draw Your Sword
+    provides: [ad-source, tank-stats, attack-frequency, sustain-source, movespeed-source]
+  Dreadbringer:  # Dreadbringer
+    provides: [tank-stats]
+  DualWield:  # Dual Wield
+    provides: [attack-damage-proc, onhit-retrigger, attack-frequency]
+    wants: [onhit-effect, ad-source]
+    # the bolt re-applies on-hit effects and scales with attack damage
+  Earthwake:  # Earthwake
+    provides: [ability-damage]
+  Energetic:  # Energetic
+    provides: [attack-damage-proc, pct-hp-damage, movespeed-payoff]
+    wants: [movespeed-source, attack-frequency]
+    # missile damage scales with distance traveled and Energized charges from movement and attacks
+  Erosion:  # Erosion
+    provides: [resist-shred]
+  escAPADe:  # escAPADe
+    provides: [ap-to-ad, ad-source]
+    wants: [ap-source]
+    # conversion payout scales with ability power owned
+  EtherealWeapon:  # Ethereal Weapon
+    provides: [onhit-retrigger]
+    wants: [ability-frequency]
+    deadWithout: [onhit-effect]
+    # it only makes abilities apply on-hit effects, so it does nothing without on-hit effects to apply
+  Eureka:  # Eureka
+    provides: [ability-frequency]
+    deadWithout: [ap-source]
+    # haste granted is a percentage of ability power, so it grows with AP
+  Executioner:  # Executioner
+    provides: [dmg-amp, ability-frequency]
+  ExtendoArm:  # Extendo-Arm
+    provides: [cc-source, ability-damage]
+  FallenAegis:  # Fallen Aegis
+    provides: [tank-stats]
+  FanTheHammer:  # Fan the Hammer
+    provides: [attack-damage-proc, onhit-retrigger]
+    wants: [crit-chance, onhit-effect, attack-frequency]
+    # bolts can crit and re-apply on-hit at reduced rate, so crit and on-hit effects multiply it
+  FeeltheBurn:  # Feel the Burn
+    provides: [dot-source, cc-source]
+  FeyMagic:  # Fey Magic
+    provides: [cc-source]
+  Firebrand:  # Firebrand
+    provides: [dot-source, pct-hp-damage, onhit-effect]
+    wants: [attack-frequency, dot-crits]
+    # stacks apply per attack and the burn is what dot-crits multiplies
+  Firefox:  # Firefox
+    provides: [movespeed-source, ability-damage]
+  FirstAidKit:  # First-Aid Kit
+    provides: [heal-amp]
+    deadWithout: [heal-shield-source]
+    # pure Heal and Shield Power is inert with nothing that heals or shields
+  FromBeginningToEnd:  # From Beginning to End
+    provides: [dmg-amp]
+  FrostWraith:  # Frost Wraith
+    provides: [cc-source]
+    wants: [cc-payoff]
+    # its repeated roots feed anything that pays off on immobilizing enemies
+  FruitsOfYourLabor:  # Fruits of Your Labor
+    provides: [sustain-source]
+  GiantSlayer:  # Giant Slayer
+    provides: [movespeed-source, dmg-amp]
+  GoHBloodrazor:  # Bloodrazor
+    provides: [pct-hp-damage]
+  GoHDematerializer:  # Dematerializer
+    provides: [pct-hp-damage]
+  GoHEnchantedFlask:  # Enchanted Flask
+    provides: [tank-stats]
+  GoHFrozenMallet:  # Frozen Mallet
+    provides: [cc-source]
+  GoHWolf:  # Wolf's Frenzy
+    provides: [tank-stats]
+  Goliath:  # Goliath
+    provides: [tank-stats, ad-source, ap-source]
+  Goredrink:  # Goredrink
+    provides: [sustain-source]
+  GuiltyPleasure:  # Guilty Pleasure
+    provides: [cc-payoff, sustain-source]
+    deadWithout: [cc-source]
+    # heals only when you immobilize or ground an enemy, so with no immobilize it never triggers
+  HatTrick:  # Hat Trick
+    provides: [movespeed-source, tank-stats]
+  HeavyHitter:  # Heavy Hitter
+    provides: [attack-damage-proc]
+    wants: [tank-stats, attack-frequency]
+    # bonus attack damage is a percentage of max Health and applies per attack
+  Hybrid:  # Hybrid
+    provides: [dmg-amp]
+  HiveMind:  # Hive Mind
+    provides: [dot-source]
+    wants: [dot-crits]
+    # bee damage lands as damage over time that crit enablers can multiply
+  HoldVeryStill:  # Hold Very Still
+    provides: [attack-frequency, movespeed-source, attack-damage-proc]
+  HolyFire:  # Holy Fire
+    provides: [dot-source, pct-hp-damage]
+    wants: [heal-amp]
+    deadWithout: [heal-shield-source]
+    # the burn is applied by healing or shielding and scales with its size, so it is inert without a heal/shield source
+  Homeguard:  # Homeguard
+    provides: [movespeed-source]
+  IceCold:  # Ice Cold
+    deadWithout: [cc-source]
+    # it only deepens existing slows, so with no slow effect it does literally nothing
+  Impassable:  # Impassable
+    provides: [tank-stats, cc-payoff]
+    deadWithout: [cc-source]
+    # both keystones only trigger after immobilizing an enemy champion
+  InfernalConduit:  # Infernal Conduit
+    provides: [dot-source, ability-frequency]
+    wants: [dot-crits]
+    # it is a stacking burn payload, so anything that makes damage-over-time crit multiplies it
+  InfernalSoul:  # Infernal Soul
+    provides: [ability-damage, attack-damage-proc]
+  ItsCritical:  # It's Critical
+    provides: [crit-chance]
+  ItsKillingTime:  # It's Killing Time
+    provides: [dmg-amp]
+  JeweledGauntlet:  # Jeweled Gauntlet
+    provides: [ability-crits, crit-chance]
+    wants: [ability-damage, crit-chance]
+    # Enables ability crits and supplies its own crit chance, so it scales with more crit and with ability damage.
+  KeystoneConjurer:  # Keystone Conjurer
+    provides: [ability-damage, heal-shield-source]
+  LaserEyes:  # Laser Eyes
+    provides: [ability-damage]
+  LegDay:  # Leg Day
+    provides: [movespeed-source]
+  LightemUp:  # Light 'em Up!
+    provides: [attack-damage-proc]
+    wants: [attack-frequency]
+    # it triggers on every 4th attack, so faster attacking triggers it more
+  LightningStrikes:  # Lightning Strikes
+    provides: [attack-frequency, onhit-effect]
+  LightWarden:  # Light Warden
+    provides: [heal-shield-source]
+    wants: [heal-amp]
+    # the repeating shield scales with heal and shield power
+  MadScientist:  # Mad Scientist
+    provides: [ap-source, ad-source, tank-stats, ability-frequency, movespeed-source]
+  MagicalGirl:  # Magical Girl
+    provides: [ability-damage, cc-source, heal-shield-source, tank-stats, ap-source, ad-source]
+  MagicMissile:  # Magic Missile
+    provides: [pct-hp-damage, ability-damage]
+    wants: [ability-frequency]
+    # missiles fire whenever an ability deals damage, so more casts means more missiles
+  Marksmage:  # Marksmage
+    provides: [ap-to-attack, onhit-effect]
+    wants: [attack-frequency]
+    deadWithout: [ap-source]
+    # the bonus attack damage is purely a percentage of Ability Power, so it is inert at zero AP and scales with attack count
+  MasterofDuality:  # Master of Duality
+    provides: [ap-source, ad-source]
+    wants: [attack-frequency, ability-frequency]
+    # stacks build per attack and per ability cast, so more of each builds more stats
+  MindtoMatter:  # Mind to Matter
+    provides: [tank-stats]
+  MysticPunch:  # Mystic Punch
+    provides: [ability-frequency]
+    wants: [attack-frequency]
+    deadWithout: [onhit-effect]
+    # cooldown refund triggers off on-hit effects, so it needs on-hit effects and more attacks to fire them
+  MountainSoul:  # Mountain Soul
+    provides: [tank-stats]
+  NestingDoll:  # Nesting Doll
+    provides: [cc-source]
+  NowYouSeeMe:  # Now You See Me
+    provides: [movespeed-source]
+  NumbToPain:  # Numb to Pain
+    provides: [tank-stats]
+  Oathsworn:  # Oathsworn
+    provides: [cc-source]
+  OceanSoul:  # Ocean Soul
+    provides: [sustain-source]
+  OkBoomerang:  # OK Boomerang
+    provides: [ability-damage]
+  OrbitalLaser:  # Orbital Laser
+    provides: [pct-hp-damage, dot-source]
+  OutlawsGrit:  # Outlaw's Grit
+    provides: [tank-stats]
+  Overflow:  # Overflow
+    provides: [dmg-amp, heal-amp]
+    wants: [ability-damage, heal-shield-source]
+    # it only boosts ability heals, shields and damage, so it needs those payloads to matter
+  ParasiticRelationship:  # Parasitic Relationship
+    provides: [sustain-source]
+  Perseverance:  # Perseverance
+    provides: [sustain-source]
+  PhenomenalEvil:  # Phenomenal Evil
+    provides: [ap-source]
+    wants: [ability-frequency]
+    # AP is gained per ability hit on a cooldown, so more casts stacks it faster
+  QuantumComputing:  # Quantum Computing
+    provides: [ability-damage, pct-hp-damage, cc-source, sustain-source]
+  Quest_AngelofRetribution:  # Quest: Angel of Retribution
+    provides: [attack-frequency, onhit-effect]
+    wants: [heal-amp]
+    deadWithout: [heal-shield-source]
+    # quest requires healing/shielding allies and the reward damage scales on Heal/Shield Power
+  Quest_MadHatter:  # Quest: Mad Hatter
+    provides: [ap-source, ad-source, tank-stats, movespeed-source]
+  Quest_SteelYourHeart:  # Quest: Steel Your Heart
+    provides: [tank-stats, sustain-source]
+  Quest_ThreeSacredTreasures:  # Quest: Three Sacred Treasures
+    provides: [onhit-retrigger, attack-damage-proc]
+    wants: [onhit-effect]
+    # lasers apply on-hit effects twice, which needs on-hit effects to double
+  Quest_WoogletsWitchcap:  # Quest: Wooglet's Witchcap
+    provides: [ap-source]
+  RabbleRousing:  # Rabble Rousing
+    provides: [heal-shield-source, sustain-source]
+    wants: [ability-frequency, heal-amp]
+    # heal triggers per ability cast and is a heal, so more casts and heal amp scale it
+  RaidBoss:  # Raid Boss
+    provides: [tank-stats, ad-source, ap-source, cc-source]
+  Recursion:  # Recursion
+    provides: [ability-frequency]
+  Repulsor:  # Repulsor
+    provides: [cc-source]
+  Restart:  # Restart
+    provides: [ability-frequency]
+  RestlessRestoration:  # Restless Restoration
+    provides: [sustain-source, heal-shield-source]
+    wants: [movespeed-source]
+    # Healing is per 1000 distance traveled, so move speed directly increases throughput.
+  RighteousFury:  # Righteous Fury
+    provides: [dmg-amp]
+    wants: [ability-damage]
+    deadWithout: [heal-shield-source]
+    # stacks only on heal/shield events and only buffs ability damage, so it is inert with no healing or shielding
+  SearingDawn:  # Searing Dawn
+    provides: [ability-damage, pct-hp-damage]
+  SelfDestruct:  # Self Destruct
+    provides: [pct-hp-damage, cc-source]
+  ServeBeyondDeath:  # Serve Beyond Death
+    provides: [sustain-source]
+  ShadowRunner:  # Shadow Runner
+    provides: [movespeed-source]
+  ShrinkRay:  # Shrink Ray
+    provides: [onhit-effect]
+  SilverSpoon:  # Silver Spoon
+    provides: [dmg-amp]
+  SymphonyofWar:  # Symphony of War
+    provides: [attack-frequency, attack-damage-proc, ap-source, ad-source, sustain-source]
+  SkilledSniper:  # Skilled Sniper
+    provides: [ability-frequency]
+  SlapAround:  # Slap Around
+    provides: [cc-payoff, ap-source, ad-source]
+    deadWithout: [cc-source]
+    # it only grants stats when you immobilize or ground an enemy, so with no immobilize it never triggers
+  SlimeTime:  # Slime Time
+    provides: [ability-damage, heal-shield-source]
+  SlowCooker:  # Slow Cooker
+    provides: [dot-source]
+    wants: [tank-stats, dot-crits]
+    # burn damage scales off your max Health and is a burn that crit enablers multiply
+  SonicBoom:  # Sonic Boom
+    provides: [ability-damage, cc-source]
+    wants: [heal-shield-source]
+    # triggers on buffing, healing or shielding an ally, so heal/shield output drives its uptime
+  SoulSiphon:  # Soul Siphon
+    provides: [sustain-source, crit-chance]
+    wants: [crit-chance]
+    # healing triggers only on critical strikes, so more crit means more sustain
+  Spellwake:  # Spellwake
+    provides: [ability-damage]
+    wants: [ability-frequency]
+    # the blast triggers per ability hit, so more casts means more blasts
+  SpinToWin:  # Spin To Win
+    provides: [ability-frequency, dmg-amp]
+  SpiritLink:  # Spirit Link
+    provides: [heal-shield-source]
+  SummonerRevolution:  # Summoner Revolution
+    provides: [ability-frequency]
+  TankEngine:  # Tank Engine
+    provides: [tank-stats]
+  TankItOrLeaveIt:  # Tank It Or Leave It
+    provides: [crit-chance, tank-stats]
+  TapDancer:  # Tap Dancer
+    provides: [movespeed-source, attack-frequency, onhit-effect]
+    wants: [movespeed-source]
+    # attack speed is a direct conversion of move speed, so extra MS sources scale it
+  TheBrutalizer:  # The Brutalizer
+    provides: [ad-source, ability-frequency, pen-source]
+  ThreadtheNeedle:  # Thread the Needle
+    provides: [pen-source]
+  Typhoon:  # Typhoon
+    provides: [attack-damage-proc, onhit-retrigger]
+    wants: [onhit-effect, attack-frequency]
+    # the bolt re-applies your on-hit effects and fires once per attack
+  Tormentor:  # Tormentor
+    provides: [dot-source, pct-hp-damage, cc-payoff]
+    wants: [dot-crits]
+    deadWithout: [cc-source]
+    # burn only applies on immobilize/ground, so with no such CC it never triggers
+  Trailblazer:  # Trailblazer
+    provides: [dot-source, pct-hp-damage]
+    wants: [dot-crits]
+    # the effect is a burn, so burn-crit enablers multiply it
+  TricksterDemon:  # Trickster Demon
+    provides: [ability-damage]
+  TrueshotProdigy:  # Trueshot Prodigy
+    provides: [ability-damage]
+  TwiceThrice:  # Twice Thrice
+    provides: [onhit-retrigger]
+    deadWithout: [onhit-effect]
+    # it only re-triggers on-hit effects, so with none it does nothing
+  UltimateRevolution:  # Ultimate Revolution
+    provides: [ability-frequency]
+  UltimateRoulette:  # Ultimate Roulette
+    provides: [ability-frequency, ability-damage]
+  UndyingGuard:  # Undying Guard
+    provides: [pct-hp-damage, cc-source, movespeed-source, tank-stats]
+  Unshackled:  # Unshackled
+    provides: [ability-frequency]
+  Vengeance:  # Vengeance
+    provides: [dmg-amp, sustain-source]
+  Vulnerability:  # Vulnerability
+    provides: [dot-crits, crit-chance]
+    wants: [dot-source, onhit-effect]
+    # the crit enablement only pays off on item and damage-over-time damage, though it supplies its own crit chance
+  WarmupRoutine:  # Warmup Routine
+    provides: [dmg-amp]
+  WellBeRightBack:  # We'll Be Right Back
+    provides: [cc-source, heal-shield-source]
+  WillingSacrifice:  # Willing Sacrifice
+    provides: [heal-shield-source]
+    wants: [heal-amp]
+    # the ally shield scales with heal and shield power
+  WitchfulThinking:  # Witchful Thinking
+    provides: [ap-source]
+  WithHaste:  # With Haste
+    provides: [movespeed-source]
+    wants: [ability-frequency]
+    # move speed is a percentage of ability haste, so haste accumulation drives it
+  Adamant:  # Adamant (wiki)
+    provides: [tank-stats]
+    wants: [cc-source]
+    deadWithout: [cc-source]
+    # Trigger is entirely conditional: "immobilize or ground an enemy champion grants 2 to 10 bonus armor and bonus magic resistance" — with no source of im
+  BigDragonEnergy:  # Big Dragon Energy (wiki)
+    provides: [ability-damage]
+  ARAM_PoroKing:  # Bounce of the Poro King (wiki)
+    provides: [cc-source, movespeed-source, ability-damage]
+    wants: [cc-payoff]
+    # "each bounce dealing physical damage ... and airborne upon landing" plus "cleanse yourself of all crowd control" and "40% bonus movement speed" — repe
+  ChainLightning:  # Chain Lightning (wiki)
+    provides: [dmg-amp]
+    wants: [attack-frequency, ability-frequency]
+    # "Dealing damage to an enemy champion also damages the nearest other champion ... equal to a portion of damage instance post-mitigation" — every separa
+  ChromaFlux:  # Chroma Flux (wiki)
+    provides: [ability-damage, movespeed-source, tank-stats]
+    wants: [ap-source, ad-source]
+    # Damage scales explicitly: "(75 (+ 30% bonus AD) (+ 50% AP)) ... magic damage", so AP/AD sources multiply it; it also grants movement speed and resista
+  CombinationFriedRice:  # Combination Fried Rice (wiki)
+    provides: [dmg-amp, heal-amp, movespeed-source]
+    wants: [ability-damage, heal-shield-source, ability-frequency]
+    # "Your abilities gains increased damage, heal and shield" multiplies existing ability damage and heal/shield output; "you lose 50 ability haste" and "C
+  ARAM_CrackOpenThatEgg:  # Crack Open That Egg (wiki)
+    provides: [ability-damage]
+    deadWithout: [heal-shield-source]
+    # "Your shield detonate upon expiration, creating an explosion that deals magic damage equal to a multiple of the shield" — with no shield there is noth
+  CriticalRhythm:  # Critical Rhythm (wiki)
+    provides: [crit-chance, attack-frequency]
+    wants: [crit-chance]
+    # "Your critical strikes grant you 6% bonus attack speed ... stacking up to several times" — added crit chance raises stack uptime; it self-supplies "25
+  ARAM_LittleDevil:  # Devil on Your Shoulder (wiki)
+    provides: [sustain-source, heal-shield-source, movespeed-source, dmg-amp]
+    wants: [ap-source, ad-source, heal-amp, attack-frequency, ability-frequency]
+    # Heal scales "100 to 250 (+ 60% bonus AD) (+ 30% AP)" so AP/AD and heal amplification multiply it; "your basic attacks and abilities summon a Life Remn
+  ARAM_DoubleTap:  # Double Tap (wiki)
+    provides: [onhit-retrigger, crit-chance]
+    wants: [onhit-effect, attack-frequency, crit-chance]
+    # "Basic attacks that critical strike apply on-hit effects an additional time" needs on-hit effects and attacks to multiply, but it still grants "25% cr
+  EscapePlan:  # Escape Plan (wiki)
+    provides: [heal-shield-source, movespeed-source]
+    wants: [heal-amp]
+    # "gain a shield for 65% of your maximum health, 150% bonus movement speed" — a self-contained shield/speed burst that shield amplification multiplies.
+  FinalForm:  # Final Form (wiki)
+    provides: [heal-shield-source, sustain-source, movespeed-source]
+    wants: [heal-amp]
+    # "gain a shield based on your maximum health, omnivamp, and 30% bonus movement speed" — shield/heal amplification scales the shield and the omnivamp su
+  ARAM_Flashbang:  # Flashbang (wiki)
+    provides: [ability-damage, cc-source]
+    wants: [ap-source, ad-source]
+    # "deals magic damage (+ 70% AD) (+ 60% AP) ... and slow them by 35%" — damage scales with both AP and AD; the slow is a cc source.
+  ARAM_GetExcited:  # Get Excited! (wiki)
+    provides: [movespeed-source, attack-frequency]
+  GlassCannon:  # Glass Cannon (wiki)
+    provides: [dmg-amp]
+  GrowthSpurt:  # Growth Spurt (wiki)
+    provides: [cc-source, tank-stats]
+    wants: [cc-payoff]
+    # "causing you to airborne enemies within 400 units for 1 second" is a reliable cc application, so cc-payoff effects multiply it; "you also gain bonus h
+  JuicePress:  # Juice Press (wiki)
+    provides: [pen-source, movespeed-source, heal-amp]
+    wants: [heal-shield-source, movespeed-payoff]
+    # "Juice of Power: 15% armor penetration and 15% magic penetration" and "Juice of Vitality: 25% heal and shield power" — the heal-and-shield-power porti
+  ARAM_Juiced:  # Juiced (wiki)
+    provides: [onhit-effect]
+    wants: [attack-frequency, crit-chance, onhit-retrigger]
+    # "Basic attacks on-hit ... deal bonus magic damage" scales with how often you attack and with on-hit retriggering; "This damage can critically strike f
+  KillSecured:  # Kill Secured (wiki)
+    provides: [movespeed-source]
+    wants: [movespeed-payoff]
+    # "Gain 100% bonus movement speed towards enemy champions below 40% of their maximum health" — a movespeed source, so movespeed-payoff converters multip
+  Mercy:  # Mercy (wiki)
+    provides: [cc-payoff]
+    wants: [tank-stats]
+    deadWithout: [cc-source]
+    # Triggers only "by immobilize an enemy champion for 4 seconds out of the last 7 seconds" and pays out on "your next immobilize effects" — with no immob
+  OminousPact:  # Ominous Pact (wiki)
+    provides: [ap-source, movespeed-source, sustain-source]
+    wants: [movespeed-payoff, heal-amp]
+    # "you gain ability power, bonus movement speed and omnivamp based on your missing health" — omnivamp is healing, which heal-amp multiplies; the movespe
+  ARAM_ProteinShake:  # Protein Shake (wiki)
+    provides: [heal-amp]
+    wants: [tank-stats]
+    deadWithout: [heal-shield-source]
+    # The entire effect is "Gain 15% ... heal and shield power", which amplifies nothing without a heal or shield to amplify; "(+ 25% per 100 bonus armor) (
+  ARAM_Purist_Caster:  # Purist - Caster (wiki)
+    provides: [ability-frequency]
+    wants: [attack-frequency]
+    # "Convert all of your bonus attack speed into ability haste" — more bonus attack speed means more haste; not dead without it because "your abilities' t
+  RiceAndChicken:  # Rice And Chicken (wiki)
+    provides: [dmg-amp, heal-amp]
+    wants: [ability-damage, heal-shield-source, ability-frequency]
+    # "first basic ability (Q) gains increased damage and increased heal and shield" amplifies whatever that ability already does; "but loses 50 ability has
+  RiceAndFish:  # Rice And Fish (wiki)
+    provides: [dmg-amp, heal-amp]
+    wants: [ability-damage, heal-shield-source, ability-frequency]
+    # "second basic ability (W) gains increased damage and increased heal and shield, but loses 50 ability haste" — amplifier on an existing ability, offset
+  RiceAndPork:  # Rice And Pork (wiki)
+    provides: [dmg-amp, heal-amp]
+    wants: [ability-damage, heal-shield-source, ability-frequency]
+    # "third basic ability (E) gains increased damage and increased heal and shield, but loses 50 ability haste" — amplifier on an existing ability, offset 
+  ShrinkEngine:  # Shrink Engine (wiki)
+    provides: [ability-frequency, movespeed-source]
+    wants: [movespeed-payoff]
+    # "For each stack, gain ability haste and bonus movement speed" stacking "infinitely" — the movespeed makes movespeed-payoff converters a multiplier.
+  ARAM_SlowAndSteady:  # Slow and Steady (wiki)
+    provides: [ad-source]
+    deadWithout: [attack-frequency]
+    # "you convert all bonus attack speed into bonus attack damage" gives nothing at zero bonus attack speed, while "your attack rate no longer benefits fro
+  SnowballFight:  # Snowball Fight! (wiki)
+    provides: [ability-damage]
+  ARAM_SpeedDemon:  # Speed Demon (wiki)
+    provides: [movespeed-source]
+    wants: [ability-frequency, movespeed-payoff]
+    # 'Whenever you damage an enemy champion with an ability, gain bonus movement speed decaying over 0.75 seconds' — uptime is gated on how often you cast 
+  YouSpinMeRightRound:  # Spin Me Right Round (wiki)
+    provides: [onhit-retrigger, attack-damage-proc, ability-damage]
+    wants: [onhit-effect, ad-source, attack-frequency]
+    # 'fire at the nearest enemy ... every 0.2 to deal them physical damage (+ 15% AD) (1 + 0.3 per 100% bonus attack speed) ... and apply on-hit effects fo
+  SpiritInfusion:  # Spirit Infusion (wiki)
+    provides: [heal-amp]
+    deadWithout: [heal-shield-source]
+    # 'Gain 10% heal and shield power ... increase your heal and shield power by 50%' — the augment is pure percentage amplification with no heal or shield 
+  ARAM_StuckInHereWithMe:  # Stuck In Here With Me (wiki)
+    provides: [cc-source, tank-stats, ability-frequency]
+    wants: [cc-payoff]
+    # 'you taunt all enemies within the aura and gain 50% damage reduction' plus 'gain 30 ultimate haste' — supplies AoE cc, a defensive multiplier, and mor
+  Twinfire:  # Twin Fire (wiki)
+    provides: [ability-damage, crit-chance]
+    wants: [ap-source, ad-source, ability-frequency, crit-to-damage]
+    # 'Damaging abilities against enemy champions launch Firecrackers ... (+ 7% bonus AD) (+ 7% AP) magic damage (5 seconds cooldown). Additionally, gain 25
+  ARAM_Upgrade_Hubris:  # Upgrade Hubris (wiki)
+    provides: [heal-shield-source, sustain-source, movespeed-source]
+    wants: [heal-amp]
+    # 'empowering Eminence to heal you for 5% maximum health + (3% per stack) missing health upon being triggered and grant you 10 (+ 5 per stack) bonus mov
+  Upgrade_SwordOfBlossom:  # Upgrade Sword of Blossoming Dawn (wiki)
+    provides: [attack-frequency, heal-shield-source, sustain-source]
+    wants: [onhit-effect, heal-amp]
+    # 'empowering Peppermint to have its heal increased by 250%. Additionally, you gain 100% bonus attack speed' — large attack speed is multiplied by on-hi
+  ARAM_WeightedPopoffs:  # Weighted Popoffs (wiki)
+    provides: [ability-frequency]
+    wants: [ability-damage]
+    # 'Hitting an enemy champion with an ability generates a stack ... For each stack, your basic abilities' cooldowns progress faster' — faster basic abili
+  WildFire:  # Wild Fire (wiki)
+    provides: [ability-damage]
+  WindBeneathBlade:  # Wind Beneath Blade (wiki)
+    provides: [movespeed-source]
+    wants: [movespeed-payoff]
+    deadWithout: [pen-source]
+    # 'Gain 1.5 bonus movement speed per 1 Lethality or flat magic penetration, and 5 bonus movement speed per 5% armor penetration or magic penetration' — 
+  ARAM_Zealot:  # Zealot (wiki)
+    provides: [ap-to-attack, attack-frequency, crit-chance]
+    wants: [ap-source, onhit-effect, crit-to-damage]
+    # 'Gain 25% (+ 5% per 100 AP) bonus attack speed and critical strike chance (+ 5% per 100 AP) ... based on your ability power' — explicitly converts AP 

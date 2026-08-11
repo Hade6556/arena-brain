@@ -16,7 +16,9 @@ import { round1 } from './util.js';
 export interface VmInputs {
   liveStatus: LiveClientStatus;
   statsSource: StatsSource;
-  ocrStatus: 'off' | 'idle' | 'ok' | 'degraded';
+  ocrStatus: 'off' | 'killed' | 'idle' | 'ok' | 'degraded';
+  /** Human line for non-scanning OCR states, rendered in place of "Scanning…". */
+  ocrHint?: string;
   patch?: string;
   phase: Phase;
   round: RoundEstimate;
@@ -40,7 +42,24 @@ function intelSummary(intel: EnemyIntel): string {
   if (intel.overall.healing > 0.5) notes.push('heavy healing');
   if (intel.overall.tankiness > 0.6) notes.push('tanky');
   if (intel.overall.cc > 0.6) notes.push('high CC');
-  return [base, ...notes].join(' · ');
+  // How many teams are left is the single most orienting fact late in a game,
+  // and it is free now that grouping is recovered.
+  const lead = intel.liveTeamCount > 0 ? [`${intel.liveTeamCount} teams left`] : [];
+  return [...lead, base, ...notes].join(' · ');
+}
+
+/** "77% AD · sustained · anti-heal" — composition, never a win rate. */
+function threatShape(team: EnemyIntel['teams'][number]): string | undefined {
+  const parts: string[] = [];
+  const ad = Math.round(team.profile.adShare * 100);
+  const ap = Math.round(team.profile.apShare * 100);
+  if (ad > ap) parts.push(`${ad}% AD`);
+  else if (ap > ad) parts.push(`${ap}% AP`);
+  if (team.profile.tankiness > 0.6) parts.push('tanky');
+  if (team.axes.burstiness >= 0.65) parts.push('burst');
+  else if (team.axes.burstiness <= 0.35) parts.push('sustained');
+  if (team.axes.antiheal >= 0.34) parts.push('anti-heal');
+  return parts.length > 0 ? parts.join(' · ') : undefined;
 }
 
 export function buildViewModel(i: VmInputs): OverlayViewModel {
@@ -61,10 +80,23 @@ export function buildViewModel(i: VmInputs): OverlayViewModel {
         tankiness01: i.intel.overall.tankiness,
         healing01: i.intel.overall.healing,
         cc01: i.intel.overall.cc,
+        liveTeams: i.intel.liveTeamCount,
+        grouping: i.intel.grouping,
+        // Live teams first, then by kills: an eliminated trio is history, and
+        // pushing it above a live one wastes the three visible rows.
         topThreats: [...i.intel.teams]
-          .sort((a, b) => b.kills - a.kills)
+          .sort((a, b) => Number(a.eliminated) - Number(b.eliminated) || b.kills - a.kills)
           .slice(0, 3)
-          .map((t) => ({ teamLabel: t.teamKey, champions: t.champions, kills: t.kills })),
+          .map((t) => {
+            const shape = threatShape(t);
+            return {
+              teamLabel: t.teamKey,
+              champions: t.champions,
+              kills: t.kills,
+              eliminated: t.eliminated,
+              ...(shape !== undefined ? { shape } : {}),
+            };
+          }),
       }
     : null;
 
@@ -83,6 +115,7 @@ export function buildViewModel(i: VmInputs): OverlayViewModel {
       liveClient: i.liveStatus,
       statsSource: i.statsSource,
       ocr: i.ocrStatus,
+      ...(i.ocrHint !== undefined ? { ocrHint: i.ocrHint } : {}),
       ...(i.patch !== undefined ? { patch: i.patch } : {}),
     },
     phase: i.phase,

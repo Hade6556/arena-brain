@@ -30,6 +30,34 @@ beforeAll(async () => {
   itemTags = itemsYaml.items;
   const cdragon = JSON.parse(await readFile(root('data/raw/cdragon-arena.json'), 'utf8')) as CdragonArena;
   cdragonApiNames = new Set(cdragon.augments.map((a) => a.apiName));
+  /*
+   * augments.yaml legitimately spans TWO effect-text sources now. CDragon's
+   * arena file is a subset that lags the live game, so augments it omits get
+   * their text from the League wiki (data/raw/wiki-augments.json, keyed by
+   * display name) and are curated exactly the same way. The catalog build
+   * resolves those names to apiNames via cherry-augments.json.
+   */
+  try {
+    const wiki = JSON.parse(await readFile(root('data/raw/wiki-augments.json'), 'utf8')) as Array<{ name: string }>;
+    const cherry = JSON.parse(await readFile(root('data/raw/cdragon-cherry-augments.json'), 'utf8')) as Array<{ augmentNameId?: string; nameTRA?: string }>;
+    const norm = (x: string) => x.toLowerCase().replace(/[^a-z0-9]+/g, '');
+    // One display name can map to SEVERAL apiNames (GlassCannon and
+     // Special_GlassCannon both render as "Glass Cannon"), so collect every
+     // match rather than letting a last-wins map drop one.
+    const idsByName = new Map<string, string[]>();
+    for (const c of cherry) {
+      if (typeof c.nameTRA !== 'string' || typeof c.augmentNameId !== 'string') continue;
+      const key = norm(c.nameTRA);
+      const list = idsByName.get(key);
+      if (list === undefined) idsByName.set(key, [c.augmentNameId]);
+      else list.push(c.augmentNameId);
+    }
+    for (const w of wiki) {
+      for (const id of idsByName.get(norm(w.name)) ?? []) cdragonApiNames.add(id);
+    }
+  } catch {
+    // no wiki fallback in this checkout — CDragon alone remains the contract
+  }
   const ddragon = JSON.parse(await readFile(root('data/raw/ddragon-item.json'), 'utf8')) as {
     data: Record<string, unknown>;
   };
@@ -41,7 +69,7 @@ describe('data/tags/augments.yaml', () => {
     expect(Object.keys(augmentTags).length).toBeGreaterThanOrEqual(100);
   });
 
-  it('every apiName exists in the cdragon arena fixture', () => {
+  it('every apiName exists in a known effect-text source (CDragon or wiki)', () => {
     const unknown = Object.keys(augmentTags).filter((name) => !cdragonApiNames.has(name));
     expect(unknown).toEqual([]);
   });

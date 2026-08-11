@@ -50,8 +50,13 @@ export const TAG_VOCABULARY = [
 
 export type EffectTag = (typeof TAG_VOCABULARY)[number];
 
-/** Tags valid on items only (never on augments or shards). */
-export const ITEM_ONLY_TAGS = ['consumable'] as const;
+/**
+ * Tags valid on items only (never on augments or shards).
+ * `allysupport` marks the enchanter item line (Ardent, Moonstone, ...) —
+ * every one of those carries DDragon's SpellDamage, so without a curated tag
+ * an enchanter inventory is indistinguishable from an AP-burst one.
+ */
+export const ITEM_ONLY_TAGS = ['consumable', 'allysupport'] as const;
 
 export const TAG_VOCABULARY_SET: ReadonlySet<string> = new Set(TAG_VOCABULARY);
 

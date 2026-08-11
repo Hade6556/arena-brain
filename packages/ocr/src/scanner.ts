@@ -26,6 +26,13 @@ export interface ScannerDeps {
    * returns null — no panel at all, which is how v0.2.1 behaved.
    */
   shardDict?: DictEntry[];
+  /**
+   * Item ids classified as prismatic in the catalog. Prismatic items live in
+   * itemDict (their names must still resolve), but a majority-prismatic item
+   * offer is the round-8 PRISMATIC anvil — without this set it mislabels as
+   * 'legendary-anvil' and the engine's prismatic branch never runs.
+   */
+  prismaticIds?: ReadonlySet<number>;
   preset: RegionPreset;
 }
 
@@ -131,7 +138,22 @@ export class OfferScanner {
       };
     });
 
-    const key = `${best.kind}:${slots.map((s) => s.matchedId ?? -1).join(',')}`;
+    // Majority-prismatic matched items = the prismatic anvil. Majority, not
+    // any: one prismatic id from a fuzzy misread must not relabel a normal
+    // legendary anvil.
+    let kind = best.kind;
+    let rarity: DetectedOffer['rarity'];
+    const prismaticIds = this.deps.prismaticIds;
+    if (kind === 'legendary-anvil' && prismaticIds !== undefined) {
+      const matchedIds = slots.map((s) => s.matchedId).filter((id): id is number => id !== undefined);
+      const prismatic = matchedIds.filter((id) => prismaticIds.has(id)).length;
+      if (prismatic * 2 > matchedIds.length) {
+        kind = 'prismatic-anvil';
+        rarity = 'prismatic';
+      }
+    }
+
+    const key = `${kind}:${slots.map((s) => s.matchedId ?? -1).join(',')}`;
     if (key === this.lastKey) {
       this.frames += 1;
     } else {
@@ -141,7 +163,8 @@ export class OfferScanner {
     }
 
     return {
-      kind: best.kind,
+      kind,
+      ...(rarity !== undefined ? { rarity } : {}),
       slots,
       frames: this.frames,
       firstSeenAt: this.firstSeenAt,

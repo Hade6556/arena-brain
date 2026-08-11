@@ -15,6 +15,7 @@ const OCR_LABEL: Record<DiagnosticsSnapshot['ocr'], string> = {
   ok: 'OCR OK',
   idle: 'OCR IDLE',
   off: 'OCR OFF',
+  killed: 'OCR PAUSED (kill switch)',
   degraded: 'OCR DEGRADED',
 };
 
@@ -119,6 +120,13 @@ export function DiagnosticsTab() {
                 ? `COMPANION ${snapshot.companion.enabled ? 'ON' : 'OFF'} :${snapshot.companion.port}`
                 : 'COMPANION OFF'}
             </span>
+            {snapshot.staleData && (
+              <span className="chip chip-stale" title="Run pnpm fetch-static:release, then restart">
+                {snapshot.staleData.livePatch !== null
+                  ? `DATA STALE ${snapshot.staleData.catalogPatch} → live ${snapshot.staleData.livePatch}`
+                  : `DATA STALE? ${snapshot.staleData.unmatchedLegible} unrecognized cards`}
+              </span>
+            )}
           </div>
 
           <table className="diag-table">

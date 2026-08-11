@@ -32,6 +32,9 @@ function catalogsWithProfiles(): Catalogs {
       { id: 201, apiName: 'TankUp', name: 'Tank Up', searchName: 'tank up', rarity: 'gold', tags: ['armor', 'health'] },
       { id: 202, apiName: 'GlassBlade', name: 'Glass Blade', searchName: 'glass blade', rarity: 'gold', tags: ['ad'] },
       { id: 203, apiName: 'LeechCut', name: 'Leech Cut', searchName: 'leech cut', rarity: 'gold', tags: ['antiheal'] },
+      { id: 204, apiName: 'BulwarkShield', name: 'Bulwark Shield', searchName: 'bulwark shield', rarity: 'gold', tags: ['shield', 'health'] },
+      { id: 205, apiName: 'EmberDot', name: 'Ember Dot', searchName: 'ember dot', rarity: 'gold', tags: ['dot', 'burn'] },
+      { id: 206, apiName: 'PlainStone', name: 'Plain Stone', searchName: 'plain stone', rarity: 'gold', tags: [] },
     ],
     items: [],
     champions: [
@@ -43,6 +46,12 @@ function catalogsWithProfiles(): Catalogs {
       profiledChampion(6, 'Healer2', { hasHeal: true }),
       profiledChampion(7, 'Healer3', { hasSustainVamp: true }),
       profiledChampion(8, 'Healer4', { hasHeal: true }),
+      profiledChampion(9, 'TrueDmgA', { hasTrueDamage: true }),
+      profiledChampion(10, 'TrueDmgB', { hasTrueDamage: true }),
+      profiledChampion(11, 'InvulnA', { hasInvuln: true }),
+      profiledChampion(12, 'InvulnB', { hasInvuln: true }),
+      profiledChampion(13, 'ExecA', { hasExecute: true }),
+      profiledChampion(14, 'ExecB', { hasExecute: true }),
       profiledChampion(103, 'Me', {}),
     ],
   };
@@ -116,6 +125,49 @@ describe('counter rules against specific enemies', () => {
     const leech = options.find((o) => o.name === 'Leech Cut');
     const sustainReasons = leech?.reasons.filter((r) => /sustain|healing/i.test(r)) ?? [];
     expect(sustainReasons).toHaveLength(1);
+  });
+
+  function kitOffer(): DetectedOffer {
+    return {
+      kind: 'augment',
+      frames: 3,
+      firstSeenAt: 0,
+      slots: [
+        { slot: 0, rawText: 'Tank Up', matchedId: 201, matchedName: 'Tank Up', confidence: 0.95 },
+        { slot: 1, rawText: 'Bulwark Shield', matchedId: 204, matchedName: 'Bulwark Shield', confidence: 0.95 },
+        { slot: 2, rawText: 'Ember Dot', matchedId: 205, matchedName: 'Ember Dot', confidence: 0.95 },
+      ],
+    };
+  }
+
+  it('two true-damage enemies favor HP/shields over resist stacking', () => {
+    const ctx = ctxWithEnemies([9, 10, 4], [3, 1, 0]);
+    const options = scoreOffer(kitOffer(), ctx);
+    const bulwark = options.find((o) => o.name === 'Bulwark Shield')!;
+    const tankUp = options.find((o) => o.name === 'Tank Up')!;
+    // Bulwark (shield+health) gets pure boost; Tank Up's armor eats the penalty
+    expect(bulwark.score).toBeGreaterThan(tankUp.score);
+    // topThreatName reports the LIVE player name of the top-kill threat (id 9)
+    expect(bulwark.reasons[0]).toContain('Champ9');
+    expect(bulwark.reasons[0]).toMatch(/true damage/i);
+  });
+
+  it('two invuln enemies boost sustained-damage tags with a named threat', () => {
+    const ctx = ctxWithEnemies([11, 12, 4], [0, 5, 0]);
+    const options = scoreOffer(kitOffer(), ctx);
+    const ember = options.find((o) => o.name === 'Ember Dot')!;
+    // id 12 has the kills — its live player name is what the reason carries
+    expect(ember.reasons[0]).toContain('Champ12');
+    expect(ember.reasons[0]).toMatch(/untargetable|burst/i);
+  });
+
+  it('two execute enemies boost shields, one does not fire the rule', () => {
+    const two = scoreOffer(kitOffer(), ctxWithEnemies([13, 14, 4]));
+    const bulwark = two.find((o) => o.name === 'Bulwark Shield')!;
+    expect(bulwark.reasons[0]).toMatch(/execute/i);
+
+    const one = scoreOffer(kitOffer(), ctxWithEnemies([13, 4]));
+    expect(one.flatMap((o) => o.reasons).join(' ')).not.toMatch(/execute/i);
   });
 
   it('absent roster leaves counter rules silent (legacy behaviour)', () => {

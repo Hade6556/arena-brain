@@ -3,11 +3,13 @@ import type { IpcRendererEvent } from 'electron';
 import { IPC } from '@arena-brain/shared';
 import type {
   AppSettings,
+  AudioCueKind,
   CompanionInfo,
   DiagnosticsSnapshot,
   OverlayViewModel,
   PreloadApi,
   ReplayControlPayload,
+  SessionInfo,
 } from '@arena-brain/shared';
 
 const api: PreloadApi = {
@@ -16,6 +18,13 @@ const api: PreloadApi = {
     ipcRenderer.on(IPC.vmUpdate, listener);
     return () => {
       ipcRenderer.removeListener(IPC.vmUpdate, listener);
+    };
+  },
+  onAudioCue(cb: (kind: AudioCueKind) => void): () => void {
+    const listener = (_event: IpcRendererEvent, kind: AudioCueKind): void => cb(kind);
+    ipcRenderer.on(IPC.audioCue, listener);
+    return () => {
+      ipcRenderer.removeListener(IPC.audioCue, listener);
     };
   },
   getSettings(): Promise<AppSettings> {
@@ -47,6 +56,18 @@ const api: PreloadApi = {
   },
   quitApp(): void {
     ipcRenderer.send(IPC.appQuit);
+  },
+  listSessions(): Promise<SessionInfo[]> {
+    return ipcRenderer.invoke(IPC.historyList) as Promise<SessionInfo[]>;
+  },
+  deleteSessionShots(name: string): Promise<void> {
+    return ipcRenderer.invoke(IPC.historyDeleteShots, name) as Promise<void>;
+  },
+  deleteSession(name: string): Promise<void> {
+    return ipcRenderer.invoke(IPC.historyDeleteSession, name) as Promise<void>;
+  },
+  setSessionPlacement(name: string, placement: number): Promise<void> {
+    return ipcRenderer.invoke(IPC.historySetPlacement, name, placement) as Promise<void>;
   },
 };
 

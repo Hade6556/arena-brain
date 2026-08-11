@@ -1,8 +1,8 @@
 {
   "name": "arena-brain",
   "private": true,
-  "version": "0.2.1",
-  "description": "League of Legends Arena (3x6) live helper overlay — official local APIs + screen OCR, no injection.",
+  "version": "0.3.0",
+  "description": "League of Legends Arena (3x6) live helper overlay â€” official local APIs + screen OCR, no injection.",
   "engines": {
     "node": ">=22"
   },
@@ -13,7 +13,8 @@
     "dev:overlay": "pnpm --filter @arena-brain/overlay dev",
     "dev:replay": "pnpm --filter @arena-brain/replay-server start",
     "fetch-static": "pnpm --filter @arena-brain/fetch-static start",
-    "fetch-static:release": "pnpm --filter @arena-brain/fetch-static start -- --champs all"
+    "fetch-static:release": "pnpm --filter @arena-brain/fetch-static start -- --champs all",
+    "verify:corpus": "pnpm --filter @arena-brain/ocr verify:corpus"
   },
   "pnpm": {
     "supportedArchitectures": {

@@ -1,4 +1,4 @@
-import type { ChampionStatPriors, PlayerState } from '@arena-brain/shared';
+import type { ChampionBaseline, ChampionStatPriors, PlayerState } from '@arena-brain/shared';
 import { clamp01, mean } from './util.js';
 import weights from './weights.json';
 
@@ -30,4 +30,50 @@ export function duoFit01(teammates: PlayerState[], priors: ChampionStatPriors | 
     values.push(0.5 + (raw - 0.5) * (entry.plays / (entry.plays + weights.shrinkageK)));
   }
   return values.length > 0 ? mean(values) : 0.5;
+}
+
+export interface DuoCandidateFit {
+  /** synergy component 0..1 for THIS candidate (base track record + role fit) */
+  value: number;
+  /** the partner role the candidate complements; null = no role fit fired */
+  role: 'frontline' | 'carry' | 'enchanter' | null;
+}
+
+/**
+ * Per-CANDIDATE duo fit on top of the track-record base — the piece that lets
+ * the duo actually prefer one card over another (the base is a per-offer
+ * constant). Role mapping is deliberately coarse (the closed EffectTag
+ * vocabulary has no 'peel'/'follow-up' tags) and the delta small: at synergy
+ * weight 0.10, +0.06 is +0.6pt — a tiebreaker, never a verdict.
+ *   frontline partner -> your damage output is protected: damage tags fit
+ *   squishy-carry partner -> they need peel: cc/shield/defensive tags fit
+ *   enchanter partner -> they amplify sustained output: onhit/as/damage fit
+ */
+export function duoCandidateFit01(
+  base: number,
+  partner: ChampionBaseline | undefined,
+  tagSet: ReadonlySet<string>,
+): DuoCandidateFit {
+  if (partner === undefined) return { value: base, role: null };
+  const classes = partner.classes ?? [];
+  const frontline =
+    partner.engage === 'tank-frontline' || classes.includes('Tank') || partner.tank >= 0.6;
+  const enchanter = partner.engage === 'enchanter';
+  const squishyCarry =
+    !frontline &&
+    !enchanter &&
+    (classes.includes('Marksman') ||
+      partner.engage === 'assassin' ||
+      partner.engage === 'artillery');
+
+  if (frontline && ['ad', 'ap', 'crit', 'onhit', 'attackspeed'].some((t) => tagSet.has(t))) {
+    return { value: clamp01(base + 0.06), role: 'frontline' };
+  }
+  if (squishyCarry && ['cc', 'shield', 'tank', 'armor', 'mr', 'health'].some((t) => tagSet.has(t))) {
+    return { value: clamp01(base + 0.06), role: 'carry' };
+  }
+  if (enchanter && ['onhit', 'attackspeed', 'ad', 'ap', 'sustain'].some((t) => tagSet.has(t))) {
+    return { value: clamp01(base + 0.05), role: 'enchanter' };
+  }
+  return { value: base, role: null };
 }

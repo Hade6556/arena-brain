@@ -1,4 +1,5 @@
 /** Patch-versioned static data catalogs (CommunityDragon + DDragon derived). */
+import type { CapabilityProfile } from './capabilities.js';
 
 export type AugmentRarity = 'silver' | 'gold' | 'prismatic' | 'event';
 
@@ -16,12 +17,28 @@ export interface AugmentInfo {
   /** Curated effect tags from data/tags/augments.yaml (empty = neutral) */
   tags: string[];
   /**
+   * Curated capability profile from data/tags/capabilities.yaml — what this
+   * augment gives the build, what multiplies it, and what it is inert
+   * without. Absent = no curated interaction data; the engine then scores it
+   * exactly as it did before the graph existed.
+   */
+  capabilities?: CapabilityProfile;
+  /**
    * Provenance of `tags`: hand-reviewed YAML vs derived from CDragon markup.
    * Catalog/engine-internal only — the view-model schema never carries it.
    */
-  tagSource?: 'curated' | 'derived';
+  /**
+   * 'curated'  — a human reviewed the augment's own effect text (data/tags/augments.yaml)
+   * 'derived'  — mined from CDragon markup
+   * 'inferred' — authored from Arena domain knowledge for augments whose effect text
+   *              is published NOWHERE (not CDragon, not the LCU). Weaker evidence than
+   *              the other two by construction, kept distinguishable so it can be
+   *              audited and replaced the moment real text becomes available.
+   */
+  tagSource?: 'curated' | 'derived' | 'inferred';
 }
 
+/** @see AugmentInfo.capabilities — same graph, items and augments interoperate. */
 export type ArenaItemKind =
   | 'prismatic'
   | 'legendary'
@@ -39,6 +56,12 @@ export interface ArenaItemInfo {
   kind: ArenaItemKind;
   /** DDragon item tags plus curated tags from data/tags/items.yaml */
   tags: string[];
+  /**
+   * Curated capability profile from data/tags/item-capabilities.yaml. Shares
+   * the augment vocabulary on purpose: an item's on-hit passive is the payload
+   * an augment's on-hit re-proc multiplies, and the reverse.
+   */
+  capabilities?: CapabilityProfile;
 }
 
 /** Closed vocabulary for engage pattern — compliance-tested like the tag vocabulary. */
@@ -101,6 +124,14 @@ export interface ChampionBaseline {
   hasSustainVamp?: boolean;
   hasInvuln?: boolean;
   damageType?: 'AD' | 'AP' | 'mixed';
+  /**
+   * DDragon `stats.attackrange`. The only exact melee/ranged signal available:
+   * `engage` is a six-line class-tag ladder (1 of 233 champions lands in
+   * 'artillery', Jinx reads as 'skirmisher'), while this is a number Riot
+   * ships. Optional like the rest of the derived block — absent means UNKNOWN,
+   * never melee, so every consumer must test `!== undefined` explicitly.
+   */
+  attackRange?: number;
   engage?: EngagePattern;
   scalingShape?: ScalingShape;
   meta?: ChampionMeta;

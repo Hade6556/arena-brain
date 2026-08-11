@@ -53,11 +53,22 @@ export const EnemyIntelVmSchema = z.strictObject({
   tankiness01: z.number(),
   healing01: z.number(),
   cc01: z.number(),
+  /** Enemy subteams still in the game. 0 until grouping resolves. */
+  liveTeams: z.number(),
+  /** How much of the lobby grouping the subteam tracker has recovered. */
+  grouping: z.enum(['unknown', 'mine', 'all']),
   topThreats: z.array(
     z.strictObject({
       teamLabel: z.string(),
       champions: z.array(z.string()),
       kills: z.number(),
+      eliminated: z.boolean(),
+      /*
+       * Human shape line, e.g. "77% AD · sustained". A COMPOSITION percentage,
+       * never a win rate — see policyFirewall.test.ts, which now asserts that
+       * at the value level and not just on key names.
+       */
+      shape: z.string().optional(),
     }),
   ),
 });
@@ -65,7 +76,10 @@ export const EnemyIntelVmSchema = z.strictObject({
 export const StatusVmSchema = z.strictObject({
   liveClient: z.enum(['waiting', 'wrong-mode', 'live']),
   statsSource: z.enum(['opgg', 'snapshot', 'none']),
-  ocr: z.enum(['off', 'idle', 'ok', 'degraded']),
+  /** 'killed' = the panic hotkey — distinct from 'off' so the overlay can say how to resume */
+  ocr: z.enum(['off', 'killed', 'idle', 'ok', 'degraded']),
+  /** Human line for non-scanning OCR states ("OCR paused — Ctrl+Shift+X to resume"). */
+  ocrHint: z.string().optional(),
   patch: z.string().optional(),
 });
 

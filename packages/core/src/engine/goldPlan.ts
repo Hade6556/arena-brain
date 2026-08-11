@@ -8,9 +8,10 @@ import {
   type ItemPrior,
 } from '@arena-brain/shared';
 import type { EngineContext } from './rules.js';
+import { findItem } from './catalogIndex.js';
 
 function itemName(id: number, ctx: EngineContext): string | undefined {
-  return ctx.catalogs.items.find((i) => i.id === id)?.name;
+  return findItem(ctx.catalogs, id)?.name;
 }
 
 function byStrength(a: ItemPrior, b: ItemPrior): number {

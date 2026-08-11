@@ -20,6 +20,9 @@ importers:
       '@arena-brain/ocr':
         specifier: workspace:*
         version: link:../../packages/ocr
+      '@arena-brain/replay':
+        specifier: workspace:*
+        version: link:../../packages/replay
       '@arena-brain/shared':
         specifier: workspace:*
         version: link:../../packages/shared

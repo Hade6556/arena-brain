@@ -22,6 +22,7 @@ const OCR_LABEL: Record<StatusVm['ocr'], string> = {
   ok: 'OCR OK',
   idle: 'OCR IDLE',
   off: 'OCR OFF',
+  killed: 'OCR PAUSED',
   degraded: 'OCR DEGRADED',
 };
 

@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { IPC } from '@arena-brain/shared';
 import { createControlWindow, createOverlayWindow } from './windows.js';
 import { SettingsStore, registerSettingsIpc } from './settings.js';
-import { acquireSentinel, packagedAppRunning } from './singleInstance.js';
+import { acquireSentinel, packagedAppPids } from './singleInstance.js';
 import { Orchestrator } from './orchestrator.js';
 import { createAppTray, resolveTrayIconPath } from './tray.js';
 import { createLogger } from './log.js';
@@ -173,16 +173,22 @@ if (!gotLock) {
     // each other — two overlays overlap on screen and paint into each
     // other's OCR regions.
     const sentinel = await acquireSentinel();
-    const legacyRunning =
-      sentinel.status === 'acquired' && !app.isPackaged
-        ? await packagedAppRunning()
-        : sentinel.status === 'acquired' && app.isPackaged
-          ? await packagedAppRunning(process.pid)
-          : false;
+    // Everything that IS us: the main process plus every Electron helper, all
+    // of which share the ArenaBrain.exe image name once packaged. Omitting the
+    // helpers made the scan report our own children as a rival install.
+    const ownPids = app.isPackaged
+      ? [process.pid, ...app.getAppMetrics().map((m) => m.pid)]
+      : [];
+    const foreignPids =
+      sentinel.status === 'acquired' ? await packagedAppPids(ownPids) : [];
+    const legacyRunning = foreignPids.length > 0;
     if (sentinel.status === 'other-instance' || legacyRunning) {
       logger.warn('main', 'another ArenaBrain is already running — quitting', {
         sentinel: sentinel.status,
         legacyRunning,
+        // the evidence, so a false positive is diagnosable from the log alone
+        foreignPids,
+        ownPids,
       });
       try {
         dialog.showErrorBox(

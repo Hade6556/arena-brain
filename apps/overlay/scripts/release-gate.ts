@@ -9,17 +9,21 @@
  *   1. bundle scan   — out/main/index.js must NOT statically import a native module
  *   2. replay server — spawn it and wait for /__replay/status
  *   3. fixture       — temp userData + settings.json pointed at the replay server
- *   4. launch        — the REAL packaged app (release/mac-arm64/ArenaBrain.app)
+ *   4. launch        — the REAL packaged app, discovered per platform: the
+ *                      release/win... dir on Windows (ArenaBrain.exe), or
+ *                      release/mac... on macOS (ArenaBrain.app)
+ *                      (glob spelled with dots on purpose — a literal star
+ *                       followed by a slash would close this comment)
  *   5. prove it      — logs written, phone mode reachable, a live vm with advice
- *   6. shutdown      — SIGTERM, and the app must actually exit
+ *   6. shutdown      — SIGTERM (taskkill /T on Windows), app must actually exit
  *
  * Exit code is non-zero if any stage fails. Every stage prints PASS/FAIL with the
  * reason, so a failure names the broken subsystem instead of "it didn't work".
  *
  * Run with: pnpm --filter @arena-brain/overlay release-gate
- * (prerequisite: pnpm --filter @arena-brain/overlay package:mac-dir)
+ * (prerequisite: package:win on Windows, package:mac-dir on macOS)
  */
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import type { ChildProcessWithoutNullStreams } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { get as httpGet, request as httpRequest } from 'node:http';
@@ -219,8 +223,19 @@ async function stopChild(child: Child | null, label: string): Promise<boolean> {
   const deadline = Date.now() + SHUTDOWN_TIMEOUT_MS;
   while (!child.exited && Date.now() < deadline) await sleep(100);
   if (!child.exited) {
-    info(`${label} ignored SIGTERM — sending SIGKILL`);
-    child.proc.kill('SIGKILL');
+    info(`${label} ignored SIGTERM — forcing`);
+    // Windows has no real signals: SIGKILL on a child never reaches Electron's
+    // renderer/GPU helpers, so the process tree outlives the gate. taskkill /T
+    // is the only reliable teardown there.
+    if (process.platform === 'win32' && child.proc.pid !== undefined) {
+      try {
+        spawnSync('taskkill', ['/pid', String(child.proc.pid), '/T', '/F'], { stdio: 'ignore' });
+      } catch {
+        child.proc.kill('SIGKILL');
+      }
+    } else {
+      child.proc.kill('SIGKILL');
+    }
     await sleep(500);
     return false;
   }
@@ -337,7 +352,14 @@ async function main(): Promise<number> {
     scanBundleForStaticNativeImports();
 
     // 2. replay server ---------------------------------------------------------
-    const tsxBin = join(repoRoot, 'node_modules', '.bin', 'tsx');
+    // The pnpm bin dir holds THREE tsx entries on Windows — tsx.CMD, tsx.ps1,
+    // and an extensionless shell script for Git Bash. Only the .CMD is
+    // executable by Windows, and Node will not spawn a .cmd without a shell
+    // (CVE-2024-27980 hardening). Spawning the bare name picked the shell
+    // script, so existsSync said yes and spawn died ENOENT — the same trap
+    // already documented in stage-win.ts and run-builder.ts.
+    const isWin = process.platform === 'win32';
+    const tsxBin = join(repoRoot, 'node_modules', '.bin', isWin ? 'tsx.CMD' : 'tsx');
     const replayEntry = join(repoRoot, 'apps', 'replay-server', 'src', 'index.ts');
     if (!existsSync(tsxBin) || !existsSync(replayEntry)) {
       skip('2/6', 'replay-server', `missing ${existsSync(tsxBin) ? replayEntry : tsxBin}`);
@@ -346,9 +368,17 @@ async function main(): Promise<number> {
     const childEnv = { ...process.env };
     delete childEnv['ELECTRON_RUN_AS_NODE'];
 
+    // Once shell parsing is in play the repo path is re-tokenised, so quote it:
+    // a checkout under "Program Files" would otherwise split into two args.
+    const q = (value: string): string => (isWin ? `"${value}"` : value);
+
     info(`spawning replay server: tsx ${replayEntry} --speed 4`);
     replay = trackChild(
-      spawn(tsxBin, [replayEntry, '--speed', '4'], { cwd: repoRoot, env: childEnv }),
+      spawn(q(tsxBin), [q(replayEntry), '--speed', '4'], {
+        cwd: repoRoot,
+        env: childEnv,
+        shell: isWin,
+      }),
       'replay-server',
     );
 
@@ -399,13 +429,26 @@ async function main(): Promise<number> {
     record('3/6', 'fixture-userdata', 'PASS', `${settingsPath} (companion port ${String(companionPort)})`);
 
     // 4. launch the packaged app ----------------------------------------------
+    // Platform-aware discovery: this gate exists because v0.1 shipped broken,
+    // and Windows is the platform releases actually target — it must not
+    // require hand-editing a macOS path to run.
     const releaseDir = join(overlayRoot, 'release');
-    const macDirs = existsSync(releaseDir)
-      ? readdirSync(releaseDir).filter((name) => name.startsWith('mac'))
-      : [];
+    const releaseEntries = existsSync(releaseDir) ? readdirSync(releaseDir) : [];
+    const candidates =
+      process.platform === 'win32'
+        ? releaseEntries
+            .filter((name) => name.startsWith('win'))
+            .map((dir) => join(releaseDir, dir, 'ArenaBrain.exe'))
+        : releaseEntries
+            .filter((name) => name.startsWith('mac'))
+            .map((dir) => join(releaseDir, dir, 'ArenaBrain.app', 'Contents', 'MacOS', 'ArenaBrain'));
+    const packageScript = process.platform === 'win32' ? 'package:win' : 'package:mac-dir';
+    const expected =
+      process.platform === 'win32'
+        ? `${releaseDir}/win*/ArenaBrain.exe`
+        : `${releaseDir}/mac*/ArenaBrain.app`;
     let binary: string | null = null;
-    for (const dir of macDirs) {
-      const candidate = join(releaseDir, dir, 'ArenaBrain.app', 'Contents', 'MacOS', 'ArenaBrain');
+    for (const candidate of candidates) {
       if (existsSync(candidate)) {
         binary = candidate;
         break;
@@ -416,7 +459,7 @@ async function main(): Promise<number> {
         '4/6',
         'launch-app',
         'FAIL',
-        `no packaged app at ${releaseDir}/mac*/ArenaBrain.app — run "pnpm --filter @arena-brain/overlay package:mac-dir"`,
+        `no packaged app at ${expected} — run "pnpm --filter @arena-brain/overlay ${packageScript}"`,
       );
       failed = true;
       skip('5/6', 'live-assertions', 'app never launched');

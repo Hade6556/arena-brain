@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { STAT_SHARDS, type Catalogs, type DetectedOffer } from '@arena-brain/shared';
 import { scoreOffer } from '../src/engine/scoring.js';
 import type { EngineContext } from '../src/engine/rules.js';
+import { makeIntel } from './engine/fixtures.js';
 
 /**
  * Stat Anvil offers OCR'd correctly in v0.2.1 ("Armor Shard" at 0.96 confidence)
@@ -52,10 +53,7 @@ function statAnvilOffer(): DetectedOffer {
 
 function ctxWithLobby(apShare: number, adShare: number): EngineContext {
   return {
-    intel: {
-      overall: { apShare, adShare, tankiness: 0.3, healing: 0.2, cc: 0.3 },
-      teams: [],
-    },
+    intel: makeIntel({ apShare, adShare, tankiness: 0.3, healing: 0.2, cc: 0.3 }),
     priors: null,
     catalogs: emptyCatalogs,
     round: 5,

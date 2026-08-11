@@ -18,6 +18,8 @@ import type { DictEntry } from '../src/matcher.js';
 import { DEFAULT_16X9_PRESET } from '../src/regions.js';
 import { CallbackCaptureSource } from '../src/capture/nodeScreenshotsSource.js';
 import { TesseractOcrEngine } from '../src/ocrWorker.js';
+import { preprocessRawForOcr } from '../src/preprocess.js';
+import { cropRaw } from '../src/rawImage.js';
 
 const CDRAGON_PATH = fileURLToPath(new URL('../../../data/raw/cdragon-arena.json', import.meta.url));
 
@@ -58,11 +60,16 @@ async function main(): Promise<void> {
   console.log(`\nshot: ${shotPath}`);
   console.log(`dict: ${dict.length} entries (augments + ${STAT_SHARDS.length} shards)\n`);
 
+  // Production parity: OfferScanner runs cropRaw -> preprocessRawForOcr before
+  // tesseract (scanner.ts). Feeding raw captureRegion crops here validated a
+  // DIFFERENT pixel path — the script could pass while the app misread.
+  const frame = await capture.captureFrame(bounds);
+
   let failures = 0;
   for (let i = 0; i < regions.length; i++) {
     const region = regions[i];
     if (region === undefined) continue;
-    const crop = await capture.captureRegion(region, bounds);
+    const crop = await preprocessRawForOcr(cropRaw(frame, region));
     const { text, confidence } = await ocr.recognizeLine(crop);
     const match = matchText(text, dict);
     const want = expected[i];

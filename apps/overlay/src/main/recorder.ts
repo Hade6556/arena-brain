@@ -1,4 +1,4 @@
-import { closeSync, existsSync, mkdirSync, openSync, rmSync, writeSync } from 'node:fs';
+import { closeSync, existsSync, mkdirSync, openSync, rmSync, writeFileSync, writeSync } from 'node:fs';
 import { writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
@@ -130,6 +130,21 @@ export class SessionRecorder {
       writeSync(session.fd, `${JSON.stringify(record)}\n`);
     } catch {
       /* disk hiccup — drop the event, never crash the pipeline */
+    }
+  }
+
+  /**
+   * Write a sidecar file (e.g. summary.json) into the open session dir.
+   * Called just before end(): a too-short session is deleted whole, sidecar
+   * included, which is the right outcome. No-op when no session is open.
+   */
+  writeSidecar(name: string, data: unknown): void {
+    const session = this.session;
+    if (!session) return;
+    try {
+      writeFileSync(join(session.dir, name), `${JSON.stringify(data, null, 2)}\n`);
+    } catch {
+      /* sidecars are best-effort — never take the recorder down */
     }
   }
 

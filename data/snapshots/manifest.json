@@ -1,9 +1,9 @@
 {
   "patch": "16.15.1",
   "counts": {
-    "augments": 225,
+    "augments": 484,
     "items": 232,
     "champions": 233
   },
-  "generatedAt": 1785881505407
+  "generatedAt": 1785957223296
 }

@@ -1,10 +1,12 @@
 import { parse as parseYaml } from 'yaml';
-import { normalizeSearchName } from '@arena-brain/shared';
+import { isCapability, normalizeSearchName } from '@arena-brain/shared';
 import type {
   ArenaItemInfo,
   ArenaItemKind,
   AugmentInfo,
   AugmentRarity,
+  Capability,
+  CapabilityProfile,
   Catalogs,
   ChampionBaseline,
   ChampionMeta,
@@ -17,8 +19,20 @@ export interface BuildCatalogsInput {
   ddragonItems: unknown;
   ddragonChampions: unknown;
   cdragonArena: unknown;
+  /** cherry-augments.json — authoritative augment list; fills the arena subset gap */
+  cherryAugments?: unknown;
+  /** League wiki effect text (Module:ArenaAugmentData) for augments CDragon omits */
+  wikiAugments?: unknown;
+  /** data/tags/inferred-augments.yaml — knowledge-derived tags for text-less augments */
+  inferredTagsYaml?: string;
+  /** data/tags/inferred-capabilities.yaml — same, for the synergy graph */
+  inferredCapabilitiesYaml?: string;
   augmentTagsYaml?: string;
+  /** data/tags/capabilities.yaml — the augment synergy graph */
+  augmentCapabilitiesYaml?: string;
   itemTagsYaml?: string;
+  /** data/tags/item-capabilities.yaml — items in the same synergy graph */
+  itemCapabilitiesYaml?: string;
   /** DDragon championFull.json — passive/spell text for kit-boolean mining. Optional. */
   ddragonChampionFull?: unknown;
   /** OP.GG all-champions arena payload — meta strength per champion. Optional. */
@@ -66,6 +80,43 @@ function parseTagsYaml(
   return out;
 }
 
+/**
+ * data/tags/capabilities.yaml — same nested shape as the tag files, but each
+ * value is an object of capability lists rather than a flat array. Unknown
+ * tokens are dropped rather than trusted: a typo must not silently become a
+ * capability nothing else in the graph can ever match.
+ */
+function parseCapabilitiesYaml(
+  source: string | undefined,
+  rootKey: 'augments' | 'items' = 'augments',
+): Record<string, CapabilityProfile> {
+  if (source === undefined || source.trim() === '') return {};
+  let parsed: unknown;
+  try {
+    parsed = parseYaml(source);
+  } catch {
+    return {};
+  }
+  if (!isRecord(parsed)) return {};
+  const nested = parsed[rootKey];
+  const map = isRecord(nested) ? nested : parsed;
+  const pick = (value: unknown): Capability[] =>
+    Array.isArray(value) ? value.filter((v): v is Capability => typeof v === 'string' && isCapability(v)) : [];
+  const out: Record<string, CapabilityProfile> = {};
+  for (const [key, value] of Object.entries(map)) {
+    if (!isRecord(value)) continue;
+    const profile: CapabilityProfile = {
+      provides: pick(value['provides']),
+      wants: pick(value['wants']),
+      deadWithout: pick(value['deadWithout']),
+    };
+    if (profile.provides.length + profile.wants.length + profile.deadWithout.length > 0) {
+      out[key] = profile;
+    }
+  }
+  return out;
+}
+
 const RARITY_BY_CODE: Record<number, AugmentRarity> = {
   0: 'silver',
   1: 'gold',
@@ -98,6 +149,7 @@ function cleanItemName(raw: string): string {
 function buildAugments(
   cdragonArena: unknown,
   curatedByApiName: Record<string, string[]>,
+  capabilitiesByApiName: Record<string, CapabilityProfile>,
 ): AugmentInfo[] {
   if (!isRecord(cdragonArena) || !Array.isArray(cdragonArena['augments'])) return [];
   // Curated YAML wins WHOLESALE per apiName (a human reviewed the whole
@@ -115,6 +167,7 @@ function buildAugments(
     const iconSmall = typeof entry['iconSmall'] === 'string' ? entry['iconSmall'] : undefined;
     const curated = curatedByApiName[apiName];
     const derived = derivedByApiName[apiName];
+    const capabilities = capabilitiesByApiName[apiName];
     const tags = curated ?? derived ?? [];
     out.push({
       id,
@@ -125,10 +178,117 @@ function buildAugments(
       ...(desc !== undefined ? { description: stripMarkup(desc) } : {}),
       ...(iconSmall !== undefined ? { iconPath: iconSmall } : {}),
       tags,
+      ...(capabilities !== undefined ? { capabilities } : {}),
       ...(curated !== undefined
         ? { tagSource: 'curated' as const }
         : derived !== undefined
           ? { tagSource: 'derived' as const }
+          : {}),
+    });
+  }
+  return out;
+}
+
+/** Prefixes in cherry-augments.json that belong to Swarm/PvE, never Arena. */
+function wikiTextByName(wiki: unknown): Map<string, string> {
+  const out = new Map<string, string>();
+  if (!Array.isArray(wiki)) return out;
+  for (const entry of wiki) {
+    if (!isRecord(entry)) continue;
+    const name = entry['name'];
+    const description = entry['description'];
+    if (typeof name !== 'string' || typeof description !== 'string') continue;
+    if (description.trim().length === 0) continue;
+    out.set(normalizeSearchName(name), description.trim());
+  }
+  return out;
+}
+
+const NON_ARENA_PREFIX = /^(Strawberry_|Stat_|Endgame_)/;
+
+/** cherry-augments.json rarity codes ("kGold") -> our vocabulary. */
+const CHERRY_RARITY: Record<string, AugmentRarity> = {
+  kBronze: 'silver',
+  kSilver: 'silver',
+  kGold: 'gold',
+  kPrismatic: 'prismatic',
+  kEventChoice: 'event',
+};
+
+/**
+ * Fold in augments the curated arena bundle is missing.
+ *
+ * cdragon/arena/en_us.json is rich (description, tooltip, dataValues) but is a
+ * SUBSET: it shipped 225 entries while Glass Cannon, Mercy, Pinball, Kill
+ * Secured and hundreds more were live. Those cards OCR'd perfectly and then
+ * matched nothing, which reads to the player as "the scanner is broken".
+ * cherry-augments.json is the authoritative list — name, rarity and icon only,
+ * no effect text — so merged entries are RECOGNIZABLE but carry no tags or
+ * capabilities. Being scored as a neutral known card beats "not in the
+ * catalog — judge this one yourself".
+ *
+ * Two guards, both load-bearing for OCR:
+ *  - a duplicate searchName would make the matcher's margin rule see two equal
+ *    best scores and reject BOTH, breaking a card that matched fine before;
+ *  - a duplicate id would collide with a real augment's tags/capabilities.
+ */
+function mergeCherryAugments(
+  base: AugmentInfo[],
+  cherry: unknown,
+  curatedTags: Record<string, string[]>,
+  curatedCaps: Record<string, CapabilityProfile>,
+  inferredTags: Record<string, string[]> = {},
+  inferredCaps: Record<string, CapabilityProfile> = {},
+  wikiText: Map<string, string> = new Map(),
+): AugmentInfo[] {
+  if (!Array.isArray(cherry)) return base;
+  const out = [...base];
+  const seenNames = new Set(base.map((a) => a.searchName));
+  const seenIds = new Set(base.map((a) => a.id));
+  for (const entry of cherry) {
+    if (!isRecord(entry)) continue;
+    const id = entry['id'];
+    const rawName = entry['nameTRA'];
+    // cherry-augments.json is a shared table: it also holds SWARM (codename
+    // "Strawberry") champion weapons, its Stat_ upgrade cards and Endgame_
+    // fillers. None can ever be rolled in Arena, so they are pure dictionary
+    // noise — every extra name is another chance for the matcher's margin rule
+    // to be split between two candidates.
+    if (typeof entry['augmentNameId'] === 'string' && NON_ARENA_PREFIX.test(entry['augmentNameId'])) continue;
+    if (typeof id !== 'number' || typeof rawName !== 'string') continue;
+    const name = rawName.trim();
+    if (name.length === 0 || seenIds.has(id)) continue;
+    const searchName = normalizeSearchName(name);
+    if (searchName.length === 0 || seenNames.has(searchName)) continue;
+    seenNames.add(searchName);
+    seenIds.add(id);
+    const apiName = typeof entry['augmentNameId'] === 'string' ? entry['augmentNameId'] : name;
+    const rarityCode = typeof entry['rarity'] === 'string' ? entry['rarity'] : '';
+    // No effect text exists for these anywhere, so any tags are knowledge-
+    // derived and marked 'inferred' — weaker evidence, kept auditable.
+    // CDragon always wins where it has an entry (base, above); the wiki is
+    // consulted ONLY for augments CDragon omits. A description promotes the
+    // entry out of recognition-only into the curatable set.
+    const description = wikiText.get(searchName);
+    // Once the wiki supplies effect text, the entry is curatable like any
+    // other: hand-reviewed tags win, and 'inferred' remains the weaker tier
+    // for augments that still have no text at all.
+    const curated = curatedTags[apiName];
+    const tags = curated ?? inferredTags[apiName] ?? [];
+    const capabilities = curatedCaps[apiName] ?? inferredCaps[apiName];
+    out.push({
+      id,
+      apiName,
+      name,
+      searchName,
+      rarity: CHERRY_RARITY[rarityCode] ?? 'gold',
+      ...(description !== undefined ? { description } : {}),
+      tags,
+      ...(capabilities !== undefined ? { capabilities } : {}),
+      ...(curated !== undefined || curatedCaps[apiName] !== undefined
+        ? { tagSource: 'curated' as const }
+        : tags.length > 0 || capabilities !== undefined
+          ? { tagSource: 'inferred' as const }
           : {}),
     });
   }
@@ -148,7 +308,11 @@ function itemKind(id: number, tags: string[], goldTotal: number): ArenaItemKind 
   return 'other';
 }
 
-function buildItems(ddragonItems: unknown, extraTags: Record<string, string[]>): ArenaItemInfo[] {
+function buildItems(
+  ddragonItems: unknown,
+  extraTags: Record<string, string[]>,
+  capabilitiesById: Record<string, CapabilityProfile>,
+): ArenaItemInfo[] {
   if (!isRecord(ddragonItems) || !isRecord(ddragonItems['data'])) return [];
   const out: ArenaItemInfo[] = [];
   for (const [key, value] of Object.entries(ddragonItems['data'])) {
@@ -170,6 +334,9 @@ function buildItems(ddragonItems: unknown, extraTags: Record<string, string[]>):
       gold,
       kind: itemKind(id, ddragonTags, gold),
       tags: [...ddragonTags, ...extras],
+      ...(capabilitiesById[String(id)] !== undefined
+        ? { capabilities: capabilitiesById[String(id)] }
+        : {}),
     });
   }
   return out;
@@ -362,6 +529,12 @@ function buildChampions(
                   ? ('AD' as const)
                   : ('mixed' as const),
             engage: engagePattern(tags, kit),
+            // Mined into KitProfile since the kit pipeline was written, then
+            // dropped here. It is the only EXACT melee/ranged signal we have —
+            // `engage` is a class-tag heuristic that puts 1 of 233 champions in
+            // 'artillery' and calls Jinx a skirmisher — so the champion-fit
+            // rules key on this number instead.
+            attackRange: kit.attackRange,
           }
         : {}),
       ...(meta !== undefined ? { meta } : {}),
@@ -373,8 +546,24 @@ function buildChampions(
 export function buildCatalogs(input: BuildCatalogsInput): Catalogs {
   return {
     patch: input.patch,
-    augments: buildAugments(input.cdragonArena, parseTagsYaml(input.augmentTagsYaml, 'augments')),
-    items: buildItems(input.ddragonItems, parseTagsYaml(input.itemTagsYaml, 'items')),
+    augments: mergeCherryAugments(
+      buildAugments(
+        input.cdragonArena,
+        parseTagsYaml(input.augmentTagsYaml, 'augments'),
+        parseCapabilitiesYaml(input.augmentCapabilitiesYaml),
+      ),
+      input.cherryAugments,
+      parseTagsYaml(input.augmentTagsYaml, 'augments'),
+      parseCapabilitiesYaml(input.augmentCapabilitiesYaml),
+      parseTagsYaml(input.inferredTagsYaml, 'augments'),
+      parseCapabilitiesYaml(input.inferredCapabilitiesYaml),
+      wikiTextByName(input.wikiAugments),
+    ),
+    items: buildItems(
+      input.ddragonItems,
+      parseTagsYaml(input.itemTagsYaml, 'items'),
+      parseCapabilitiesYaml(input.itemCapabilitiesYaml, 'items'),
+    ),
     champions: buildChampions(input.ddragonChampions, input.ddragonChampionFull, input.opggAll),
   };
 }

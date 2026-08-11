@@ -9,6 +9,23 @@ import { Toasts } from './components/Toasts.js';
 
 type LiveStatus = OverlayViewModel['status']['liveClient'];
 
+/**
+ * The line shown while live with no offer on screen. It MUST tell the truth
+ * about the scanner: a dead/killed/degraded OCR used to render the same
+ * "Scanning…" as a healthy one, so a silent failure looked like "no offer
+ * yet" for the rest of the game.
+ */
+export function ScanStatusLine({ status }: { status: OverlayViewModel['status'] }) {
+  if (status.ocr === 'idle' || status.ocr === 'ok') {
+    return <div className="offer-scanning">Scanning for augment offers…</div>;
+  }
+  return (
+    <div className="offer-scanning offer-scanning-dead">
+      {status.ocrHint ?? 'OCR not scanning — see Diagnostics'}
+    </div>
+  );
+}
+
 /** Panel-shaped shell shown while the real data is still being derived. */
 export function PanelPlaceholder({ title, text }: { title: string; text: string }) {
   return (
@@ -60,7 +77,7 @@ export function OverlayApp({ minimal = false }: { minimal?: boolean } = {}) {
               <OfferPanel panel={vm.offerPanel} />
             </HoverZone>
           ) : (
-            <div className="offer-scanning">Scanning for augment offers…</div>
+            <ScanStatusLine status={vm.status} />
           )
         ) : (
           <IdleBanner status={liveClient} />
@@ -95,7 +112,7 @@ export function OverlayApp({ minimal = false }: { minimal?: boolean } = {}) {
               <OfferPanel panel={vm.offerPanel} />
             </HoverZone>
           ) : (
-            <div className="offer-scanning">Scanning for augment offers…</div>
+            <ScanStatusLine status={vm.status} />
           )}
 
           <HoverZone>

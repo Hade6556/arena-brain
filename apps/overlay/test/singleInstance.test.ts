@@ -1,7 +1,7 @@
 import { createServer } from 'node:http';
 import type { Server } from 'node:http';
 import { afterEach, describe, expect, it } from 'vitest';
-import { acquireSentinel, packagedAppRunning, SENTINEL_BODY } from '../src/main/singleInstance.js';
+import { acquireSentinel, packagedAppPids, SENTINEL_BODY } from '../src/main/singleInstance.js';
 
 // fixed test port well away from the real sentinel; sequential tests
 const PORT = 27_811;
@@ -53,9 +53,21 @@ describe('acquireSentinel', () => {
   });
 });
 
-describe('packagedAppRunning', () => {
-  it('resolves a boolean and never throws', async () => {
-    const running = await packagedAppRunning();
-    expect(typeof running).toBe('boolean');
+describe('packagedAppPids', () => {
+  it('resolves an array of pids and never throws', async () => {
+    const pids = await packagedAppPids();
+    expect(Array.isArray(pids)).toBe(true);
+    for (const pid of pids) expect(Number.isInteger(pid)).toBe(true);
+  });
+
+  /*
+   * The false-positive that stopped the app from starting: the scan matches on
+   * image name, and our own Electron helpers share it. Excluding a pid must
+   * actually drop it, whichever position it holds.
+   */
+  it('never reports an excluded pid', async () => {
+    const all = await packagedAppPids();
+    const remaining = await packagedAppPids(all);
+    expect(remaining).toEqual([]);
   });
 });

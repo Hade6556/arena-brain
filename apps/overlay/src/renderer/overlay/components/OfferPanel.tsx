@@ -1,5 +1,11 @@
+import { useState } from 'react';
 import type { OfferPanelVm, RankedOption } from '@arena-brain/shared';
-import { formatOfferKind, formatSlotPosition } from '../../lib/format.js';
+import {
+  formatAvgPlacement,
+  formatOfferKind,
+  formatPickRate,
+  formatSlotPosition,
+} from '../../lib/format.js';
 
 /**
  * The offer panel is read mid-game, in a few hundred milliseconds, while a timer
@@ -26,7 +32,54 @@ function SlotDots({ slot, total }: { slot: number; total: number }) {
   );
 }
 
-function BestPick({ option, total }: { option: RankedOption; total: number }) {
+/** Artwork beside the name — matching by icon is faster than reading a name. */
+function OptionIcon({ option }: { option: RankedOption }) {
+  if (option.iconUrl === undefined) return null;
+  return <img className="option-icon" src={option.iconUrl} alt="" aria-hidden="true" />;
+}
+
+/**
+ * Stats the engine has always computed and the panel never showed. Rendered
+ * only while the pointer is over the panel, so the resting layout keeps the
+ * minimal-UI promise. Policy-safe: derived placement and pick rate only.
+ */
+function OptionDetail({ option }: { option: RankedOption }) {
+  const extraReasons = option.reasons.slice(1, 3);
+  const hasStats = option.avgPlacement !== undefined || option.pickRatePct !== undefined;
+  if (!hasStats && extraReasons.length === 0 && option.badges.length === 0) return null;
+  return (
+    <div className="option-detail">
+      {hasStats && (
+        <div className="option-stats">
+          {option.avgPlacement !== undefined && <span>{formatAvgPlacement(option.avgPlacement)}</span>}
+          {option.pickRatePct !== undefined && (
+            <span>picked {formatPickRate(option.pickRatePct)}</span>
+          )}
+          {option.badges.map((badge) => (
+            <span key={badge} className="option-badge">
+              {badge}
+            </span>
+          ))}
+        </div>
+      )}
+      {extraReasons.map((reason) => (
+        <div key={reason} className="option-extra-why">
+          {reason}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function BestPick({
+  option,
+  total,
+  expanded,
+}: {
+  option: RankedOption;
+  total: number;
+  expanded: boolean;
+}) {
   const why = option.reasons[0];
   return (
     <div className={`pick tier-${option.tier.toLowerCase()}`}>
@@ -35,27 +88,48 @@ function BestPick({ option, total }: { option: RankedOption; total: number }) {
         <SlotDots slot={option.slot} total={total} />
       </div>
       <div className="pick-main">
-        <div className="pick-name">{option.name}</div>
+        <div className="pick-name">
+          <OptionIcon option={option} />
+          {option.name}
+        </div>
         {why !== undefined && <div className="pick-why">{why}</div>}
+        {expanded && <OptionDetail option={option} />}
       </div>
       <div className="pick-tier">{option.tier}</div>
     </div>
   );
 }
 
-function AltRow({ option, total }: { option: RankedOption; total: number }) {
+function AltRow({
+  option,
+  total,
+  expanded,
+}: {
+  option: RankedOption;
+  total: number;
+  expanded: boolean;
+}) {
   const why = option.reasons[0];
   return (
     <li className={`alt tier-${option.tier.toLowerCase()}`}>
       <span className="alt-tier">{option.tier}</span>
       <span className="alt-position">{formatSlotPosition(option.slot, total)}</span>
-      <span className="alt-name">{option.name}</span>
+      <span className="alt-name">
+        <OptionIcon option={option} />
+        {option.name}
+      </span>
       {why !== undefined && <span className="alt-why">{why}</span>}
+      {expanded && <OptionDetail option={option} />}
     </li>
   );
 }
 
 export function OfferPanel({ panel }: { panel: OfferPanelVm }) {
+  // Hover expands the detail the engine already ships (placement, pick rate,
+  // secondary reasons). Zero extra pixels at rest — the panel only grows when
+  // the player deliberately mouses over it, and the window sits clear of the
+  // OCR name bands (see main/windows.ts) so expansion cannot corrupt a scan.
+  const [expanded, setExpanded] = useState(false);
   const options = panel.options.slice(0, 3);
   const total = options.length;
   const [best, ...rest] = options;
@@ -71,12 +145,16 @@ export function OfferPanel({ panel }: { panel: OfferPanelVm }) {
   }
 
   return (
-    <section className="panel offer">
-      <BestPick option={best} total={total} />
+    <section
+      className={expanded ? 'panel offer offer-expanded' : 'panel offer'}
+      onMouseEnter={() => setExpanded(true)}
+      onMouseLeave={() => setExpanded(false)}
+    >
+      <BestPick option={best} total={total} expanded={expanded} />
       {rest.length > 0 && (
         <ul className="alts">
           {rest.map((option) => (
-            <AltRow key={option.slot} option={option} total={total} />
+            <AltRow key={option.slot} option={option} total={total} expanded={expanded} />
           ))}
         </ul>
       )}

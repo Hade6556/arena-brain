@@ -80,12 +80,46 @@ function occupyPort(): Promise<{ port: number; server: Server }> {
   });
 }
 
+/**
+ * Bind-then-close probe: answers "was this port released?" — a question about
+ * the past, which a probe answers soundly.
+ *
+ * It does NOT soundly answer "will this port still be free when someone else
+ * binds it?"; use occupySpecificPort for that.
+ */
 function isPortFree(port: number): Promise<boolean> {
   return new Promise((resolve) => {
     const probe = createServer();
     probe.once('error', () => resolve(false));
     probe.listen(port, '0.0.0.0', () => {
       probe.close(() => resolve(true));
+    });
+  });
+}
+
+/**
+ * Take a SPECIFIC port and hold it for the rest of the test. False when
+ * something outside the test already owns it.
+ *
+ * Deliberately not a bind-then-close probe. The previous port-fallback test
+ * asked "is port+1 free?" by binding and immediately releasing it, then
+ * asserted the server would land there — but the release reopens the gap, and
+ * on Windows these ephemeral-range ports get reassigned inside it. A port this
+ * test still holds cannot be taken away underneath the assertion.
+ */
+function occupySpecificPort(port: number): Promise<boolean> {
+  return new Promise((resolve) => {
+    const server = createServer((_req, res) => res.end('blocker'));
+    server.once('error', () => resolve(false));
+    server.listen(port, '0.0.0.0', () => {
+      cleanups.push(
+        () =>
+          new Promise<void>((done) => {
+            server.close(() => done());
+            server.closeAllConnections();
+          }),
+      );
+      resolve(true);
     });
   });
 }
@@ -190,17 +224,23 @@ async function waitFor(predicate: () => boolean, timeoutMs = 2000): Promise<void
 // --- tests ------------------------------------------------------------------
 
 describe('CompanionServer port binding', () => {
-  it('falls back to the next port when the requested one is taken', async () => {
+  it('scans upward past a run of occupied ports', async () => {
+    // Hold a contiguous run, not just one port, so this proves the scan keeps
+    // walking rather than only handling a single collision. Every port here
+    // stays bound until afterEach, so "occupied" is a fact for the whole test
+    // and the assertions below cannot race the OS for them.
     const blocked = await occupyPort();
-    const nextFree = await isPortFree(blocked.port + 1);
+    const held = new Set<number>([blocked.port]);
+    for (const candidate of [blocked.port + 1, blocked.port + 2]) {
+      if (await occupySpecificPort(candidate)) held.add(candidate);
+    }
 
     const server = track(new CompanionServer({ port: blocked.port, assetRoot: tempAssetRoot() }));
     const { port } = await server.start();
 
-    expect(port).not.toBe(blocked.port);
+    for (const taken of held) expect(port).not.toBe(taken);
     expect(port).toBeGreaterThan(blocked.port);
     expect(port).toBeLessThanOrEqual(blocked.port + 9);
-    if (nextFree) expect(port).toBe(blocked.port + 1);
     expect(server.port).toBe(port);
   });
 

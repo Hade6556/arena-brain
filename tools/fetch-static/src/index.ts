@@ -1,4 +1,5 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { parseWikiAugmentModule } from './wikiAugments.js';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { setTimeout as sleep } from 'node:timers/promises';
@@ -10,6 +11,8 @@ import { parseCliArgs } from './args.js';
 import { fetchAugmentIcons, iconTargets } from './icons.js';
 import {
   fetchCdragonArena,
+  fetchCherryAugments,
+  fetchWikiAugmentModule,
   fetchDdragonChampionFull,
   fetchDdragonChampions,
   fetchDdragonItems,
@@ -42,15 +45,21 @@ async function readOptional(file: string): Promise<string | undefined> {
 
 async function loadOnlineBundle(): Promise<StaticBundle> {
   const patch = await fetchLatestPatch();
-  const [ddragonItems, ddragonChampions, ddragonChampionFull, cdragonArena, opggAll] =
+  const [ddragonItems, ddragonChampions, ddragonChampionFull, cdragonArena, cherryAugments, wikiLua, opggAll] =
     await Promise.all([
       fetchDdragonItems(patch),
       fetchDdragonChampions(patch),
       fetchDdragonChampionFull(patch),
       fetchCdragonArena(),
+      fetchCherryAugments(),
+      fetchWikiAugmentModule(),
       fetchOpggAll(),
     ]);
-  return { patch, ddragonItems, ddragonChampions, ddragonChampionFull, cdragonArena, opggAll };
+  const wikiAugments = wikiLua !== null ? parseWikiAugmentModule(wikiLua) : null;
+  return {
+    patch, ddragonItems, ddragonChampions, ddragonChampionFull,
+    cdragonArena, cherryAugments, wikiAugments, opggAll,
+  };
 }
 
 /**
@@ -92,9 +101,14 @@ async function main(): Promise<void> {
     bytes += await refreshRawBundle(RAW_DIR, bundle);
   }
 
-  const [augmentTagsYaml, itemTagsYaml] = await Promise.all([
+  const [augmentTagsYaml, itemTagsYaml, augmentCapabilitiesYaml, itemCapabilitiesYaml, inferredTagsYaml, inferredCapabilitiesYaml] =
+    await Promise.all([
     readOptional(path.join(TAGS_DIR, 'augments.yaml')),
     readOptional(path.join(TAGS_DIR, 'items.yaml')),
+    readOptional(path.join(TAGS_DIR, 'capabilities.yaml')),
+    readOptional(path.join(TAGS_DIR, 'item-capabilities.yaml')),
+    readOptional(path.join(TAGS_DIR, 'inferred-augments.yaml')),
+    readOptional(path.join(TAGS_DIR, 'inferred-capabilities.yaml')),
   ]);
 
   const catalogs = buildCatalogs({
@@ -102,8 +116,14 @@ async function main(): Promise<void> {
     ddragonItems: bundle.ddragonItems,
     ddragonChampions: bundle.ddragonChampions,
     cdragonArena: bundle.cdragonArena,
+    cherryAugments: bundle.cherryAugments ?? undefined,
+    wikiAugments: bundle.wikiAugments ?? undefined,
     augmentTagsYaml,
+    augmentCapabilitiesYaml,
     itemTagsYaml,
+    itemCapabilitiesYaml,
+    inferredTagsYaml,
+    inferredCapabilitiesYaml,
     ddragonChampionFull: bundle.ddragonChampionFull ?? undefined,
     opggAll: bundle.opggAll,
   });

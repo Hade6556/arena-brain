@@ -84,7 +84,11 @@ export class RoundTracker {
     // unit of drift instead of fully resetting it (unlike the R1/augment snaps).
     this.#drift = Math.max(0, this.#drift - 1);
     this.#lastSnapRound = this.#round;
-    this.#confidence = 'high';
+    // Cold start (app launched mid-game): a 2500 payout with no prior estimate
+    // only proves "some payout round" — round 9+ produces the same edge. Stamp
+    // it LOW so downstream consumers (gold plan, augment-schedule snapping)
+    // don't trust the guess until a banner read confirms it.
+    this.#confidence = base === null ? 'low' : 'high';
   }
 
   /**

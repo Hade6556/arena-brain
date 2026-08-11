@@ -65,7 +65,12 @@ const itemDict: DictEntry[] = [
   { id: 3031, name: 'Infinity Edge', searchName: 'infinity edge' },
   { id: 3072, name: 'Bloodthirster', searchName: 'bloodthirster' },
   { id: 3089, name: "Rabadon's Deathcap", searchName: 'rabadon s deathcap' },
+  // prismatic tier (id prefix 44 in the real catalog; here just marked below)
+  { id: 447102, name: 'Hextech Gunblade', searchName: 'hextech gunblade' },
+  { id: 447106, name: 'Prowlers Claw', searchName: 'prowlers claw' },
+  { id: 447110, name: 'Zephyr', searchName: 'zephyr' },
 ];
+const PRISMATIC_IDS: ReadonlySet<number> = new Set([447102, 447106, 447110]);
 
 const NAMES_A = ['Warmup Routine', 'Vanish', 'Cerberus'] as const;
 const NAMES_B = ['Feel the Burn', 'Heavy Hitter', 'Dark Blessing'] as const;
@@ -118,6 +123,7 @@ describe('OfferScanner', () => {
         name: s.name,
         searchName: s.searchName,
       })),
+      prismaticIds: PRISMATIC_IDS,
       preset: DEFAULT_16X9_PRESET,
     };
     scanner = new OfferScanner(deps);
@@ -171,14 +177,31 @@ describe('OfferScanner', () => {
   });
 
   it('auto hint resolves anvil offers from the item dict', async () => {
-    stub.texts = itemDict.map((e) => e.name);
+    const legendaries = itemDict.slice(0, 3);
+    stub.texts = legendaries.map((e) => e.name);
     const offer = await scanner.scanOnce(bounds, 'auto');
     expect(offer).not.toBeNull();
     expect(offer?.kind).toBe('legendary-anvil');
-    expect(offer?.slots.map((s) => s.matchedId)).toEqual(itemDict.map((e) => e.id));
+    expect(offer?.rarity).toBeUndefined();
+    expect(offer?.slots.map((s) => s.matchedId)).toEqual(legendaries.map((e) => e.id));
     // one OCR call per slot: the SAME text is matched against every dict, so
     // there is no second capture/OCR pass when the augment dict comes up empty
     expect(stub.calls).toBe(3);
+  });
+
+  it('classifies a majority-prismatic item offer as the prismatic anvil', async () => {
+    stub.texts = ['Hextech Gunblade', 'Prowlers Claw', 'Zephyr'];
+    const offer = await scanner.scanOnce(bounds, 'auto');
+    expect(offer?.kind).toBe('prismatic-anvil');
+    expect(offer?.rarity).toBe('prismatic');
+    expect(offer?.slots.map((s) => s.matchedId)).toEqual([447102, 447106, 447110]);
+  });
+
+  it('one stray prismatic id does not relabel a legendary anvil', async () => {
+    stub.texts = ['Infinity Edge', 'Bloodthirster', 'Zephyr'];
+    const offer = await scanner.scanOnce(bounds, 'auto');
+    expect(offer?.kind).toBe('legendary-anvil');
+    expect(offer?.rarity).toBeUndefined();
   });
 
   it('auto hint resolves stat anvils from the shard dict', async () => {
@@ -197,7 +220,7 @@ describe('OfferScanner', () => {
   });
 
   it('item hint resolves with the item dict', async () => {
-    stub.texts = itemDict.map((e) => e.name);
+    stub.texts = itemDict.slice(0, 3).map((e) => e.name);
     const offer = await scanner.scanOnce(bounds, 'item');
     expect(offer?.kind).toBe('legendary-anvil');
     expect(offer?.slots).toHaveLength(3);

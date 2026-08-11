@@ -68,11 +68,16 @@ describe('RoundTracker', () => {
     expect(rt.estimate).toEqual({ round: 2, confidence: 'medium' });
   });
 
-  it('assumes round 4 on a 2500 edge with no prior estimate', () => {
+  it('assumes round 4 on a cold-start 2500 edge, but only at LOW confidence', () => {
+    // A mid-game app start sees the same edge at round 9+ — the guess must
+    // not read as trustworthy until a banner confirms it.
     const clock = mkClock(0);
     const rt = new RoundTracker(clock);
     rt.observeGoldIncome(2500);
-    expect(rt.estimate).toEqual({ round: 4, confidence: 'high' });
+    expect(rt.estimate).toEqual({ round: 4, confidence: 'low' });
+    clock.advance(35_000);
+    rt.observeBanner(11);
+    expect(rt.estimate).toEqual({ round: 11, confidence: 'high' });
   });
 
   it('keeps a null estimate on shopEntered when nothing is known yet', () => {
@@ -133,12 +138,12 @@ describe('RoundTracker', () => {
   it('debounces repeat payout classifications inside one shop phase', () => {
     const clock = mkClock(0);
     const rt = new RoundTracker(clock);
-    rt.observeGoldIncome(2500); // -> 4
+    rt.observeGoldIncome(2500); // -> 4 (cold start: low confidence until confirmed)
     clock.advance(17_000);
     // Observed in the real recording: +780/+1040 fires, then +2000 seventeen
     // seconds later classifies again. Same grant — must not advance to 6.
     rt.observeGoldIncome(2500);
-    expect(rt.estimate).toEqual({ round: 4, confidence: 'high' });
+    expect(rt.estimate).toEqual({ round: 4, confidence: 'low' });
     clock.advance(90_000);
     rt.observeGoldIncome(2500);
     expect(rt.estimate).toEqual({ round: 6, confidence: 'high' });

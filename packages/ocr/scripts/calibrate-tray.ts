@@ -50,7 +50,9 @@ import sharp from 'sharp';
 import { dHash, hamming } from '../src/iconHash.js';
 
 const ROOT = fileURLToPath(new URL('../../..', import.meta.url));
-const REC_ROOT = 'C:/Users/btixa/Documents/ArenaBrain/recordings';
+const REC_ROOT =
+  process.env['ARENA_RECORDINGS_DIR'] ??
+  path.join(process.env['USERPROFILE'] ?? process.env['HOME'] ?? '.', 'Documents', 'ArenaBrain', 'recordings');
 const ICON_DIR = path.join(ROOT, 'data', 'raw', 'icons', 'augments');
 const INDEX_FILE = path.join(ROOT, 'data', 'snapshots', 'augment-icon-hashes.json');
 const FIXTURE_DIR = fileURLToPath(new URL('../test/fixtures/tray/', import.meta.url));

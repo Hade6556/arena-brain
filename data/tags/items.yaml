@@ -1,6 +1,8 @@
 # Curated Arena item effect tags (numeric ddragon item id -> tags).
 # Names from data/raw/ddragon-item.json, patch 16.15.1 (Arena / map 30 item set).
-# Vocabulary: same as data/tags/augments.yaml, plus `consumable` for Juices.
+# Vocabulary: same as data/tags/augments.yaml, plus `consumable` for Juices and
+# `allysupport` for the enchanter line (they all carry DDragon SpellDamage, so
+# without a curated tag an enchanter inventory reads as an AP-burst one).
 items:
   2142: [consumable, ad, ap]  # Juice of Power
   2143: [consumable, health]  # Juice of Vitality
@@ -8,6 +10,7 @@ items:
   2161: [consumable, ad, ap]  # Bandle Juice of Power
   2162: [consumable, health]  # Bandle Juice of Vitality
   2163: [consumable]  # Bandle Juice of Haste
+  222065: [allysupport, movement]  # Shurelya's Battlesong
   222141: [consumable]  # Cappa Juice
   222502: [armor, health, sustain, tank]  # Unending Despair
   222504: [mr, health, shield, tank]  # Kaenic Rookern
@@ -32,8 +35,14 @@ items:
   223157: [armor, ap]  # Zhonya's Hourglass
   223158: [movement]  # Ionian Boots of Lucidity
   223165: [antiheal, ap, health]  # Morellonomicon
+  223504: [allysupport, heal]  # Ardent Censer
   223742: [armor, health, movement, tank]  # Dead Man's Plate
+  224005: [allysupport]  # Imperial Mandate
   224401: [mr, health, movement, tank]  # Force of Nature
+  226616: [allysupport, heal]  # Staff of Flowing Water
+  226617: [allysupport, heal, health]  # Moonstone Renewer
+  226620: [allysupport, heal, health]  # Echoes of Helia
+  226621: [allysupport, heal]  # Dawncore
   226609: [antiheal, ad, health]  # Chempunk Chainsword
   226664: [mr, health, burn, tank]  # Hollow Radiance
   226665: [armor, mr, health, tank]  # Jak'Sho, The Protean

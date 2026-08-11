@@ -1,4 +1,5 @@
 /** Normalized, immutable per-tick snapshot produced by core/state/normalize. */
+import type { SubteamConfidence } from './subteams.js';
 
 export interface PlayerItemState {
   itemId: number;
@@ -73,15 +74,52 @@ export interface CompProfile {
   cc: number;
 }
 
+/**
+ * What the ENEMY build does to MY build.
+ *
+ * `CompProfile` answers "what are they made of" (AP/AD/tanky/healy) and drives
+ * the classic counter picks. These four answer the sharper question — which of
+ * MY options they have already invalidated. Kept separate rather than widened
+ * into CompProfile because that type flows into the view model and every test
+ * fixture, and none of these are composition shares.
+ *
+ * All 0..1.
+ */
+export interface CounterAxes {
+  /** Their anti-heal. High = my lifesteal/heal picks are cut. */
+  antiheal: number;
+  /** Their penetration and shred. High = my resist shards buy less. */
+  penetration: number;
+  /** Their shields and heal-amp. High = my burst gets absorbed. */
+  shielding: number;
+  /** 1 = burst spikes (shields/HP answer it), 0 = sustained DPS (armor does). */
+  burstiness: number;
+}
+
+export const NEUTRAL_COUNTER_AXES: CounterAxes = {
+  antiheal: 0,
+  penetration: 0,
+  shielding: 0,
+  burstiness: 0.5,
+};
+
 export interface TeamThreat {
-  /** raw team key grouping players */
+  /** Stable subteam label ('T1'...'T6'), or 'unknown' before grouping resolves. */
   teamKey: string;
   champions: string[];
   kills: number;
   profile: CompProfile;
+  axes: CounterAxes;
+  eliminated: boolean;
+  aliveCount: number;
 }
 
 export interface EnemyIntel {
   overall: CompProfile;
+  overallAxes: CounterAxes;
   teams: TeamThreat[];
+  /** Enemy teams still in the game. 0 when grouping has not resolved. */
+  liveTeamCount: number;
+  /** How much of the lobby grouping is resolved — gates every per-team rule. */
+  grouping: SubteamConfidence;
 }

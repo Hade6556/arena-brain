@@ -1,0 +1,1277 @@
+[
+ {
+  "name": "???",
+  "description": "Your Enemy Missing pings will cause you to launch a missile at the pinged location, exploding upon arrival to deal magic damage (+ 10% of target's missing health) magic damage to enemies struck, and heal allied champions within for 50 to 200 (+ 10% of target's missing health).",
+  "tier": "Prismatic"
+ },
+ {
+  "name": "404 Augment Not Found",
+  "description": "Gain 3 Cappa Juice per round. Error: This augment is granted when an effect attempts to grant an invalid or duplicate augment.",
+  "tier": "Silver"
+ },
+ {
+  "name": "Accelerating Sorcery",
+  "description": "Casting an ability grants ability haste. This effect stacks infinitely and lasts until the end of the current round phase.",
+  "tier": "Prismatic"
+ },
+ {
+  "name": "ADAPt",
+  "description": "Convert all of your bonus attack damage into ability power. Additionally, increase your ability power by a percentage.",
+  "tier": "Silver"
+ },
+ {
+  "name": "Adamant",
+  "description": "immobilize or ground an enemy champion grants 2 to 10 bonus armor and bonus magic resistance for 10 seconds, stacking up to 10 times for a total of 20 to 100 bonus resistances, and refreshing on subsequent triggers (5 seconds cooldown per cast instance).",
+  "tier": "Silver"
+ },
+ {
+  "name": "Aim for the Head",
+  "description": "Gain 25% critical strike chance and 25% bonus critical damage. Your critical strike chance is capped at 50%. Convert a portion of excess critical strike chance into bonus critical damage.",
+  "tier": "Gold"
+ },
+ {
+  "name": "All For You",
+  "description": "The effectiveness of your heals and shields is increased on allied champions.",
+  "tier": "Gold"
+ },
+ {
+  "name": "And My Axe!",
+  "description": "Automatically cast Olaf, throwing an axe at the nearest sight enemy champion within 950 units. Enemies hit are dealt physical damage, slow for 1.5 seconds and have 20% reduced armor and magic resistance for 4 seconds (12 seconds cooldown). The caster can pick up the axe by walking within 250 units of its landing location, reducing the effect's current cooldown to 1.5 seconds or immediately resetting it if that has already elapsed. The axe has a width of er 180 units and can additionally hit targets in a cr 100-unit radius upon landing.",
+  "tier": "Gold"
+ },
+ {
+  "name": "Apex Inventor",
+  "description": "Grants item haste.",
+  "tier": "Gold"
+ },
+ {
+  "name": "Augment 405",
+  "description": "Gain 5% increased damage per Cappa Juice. Error: This augment is granted when Parasitic or Symbiotic Mutation attempts to grant a duplicate augment, including itself.",
+  "tier": "Prismatic"
+ },
+ {
+  "name": "Augmented Power",
+  "description": "Your augments and items deal increased damage.",
+  "tier": "Silver"
+ },
+ {
+  "name": "Back to Basics",
+  "description": "Your champion abilities deal increased damage and you gain ability haste and increased heal and shield from all sources, but your ultimate ability is permanently lockout.",
+  "tier": "Prismatic"
+ },
+ {
+  "name": "Banner of Command",
+  "description": "Replaces Flee with Banner of Command. Banner of Command: Banner of Command",
+  "tier": "Gold"
+ },
+ {
+  "name": "Big Brain",
+  "description": "At the start of the combat phase in each round, gain a shield that absorbs damage equal to a multiple of your AP and lasts until destroyed.",
+  "tier": "Gold"
+ },
+ {
+  "name": "Big Dragon Energy",
+  "description": "Start combat with full Dragon Fury and it no longer decays while in Dragon's Descent. While in Dragon's Descent Emberstrike's final strike does 150% true damage. This augment is only available for Shyvana.",
+  "tier": "Gold"
+ },
+ {
+  "name": "Blade Waltz",
+  "description": "Replaces Flee with Blade Waltz. Blade Waltz: Blade Waltz",
+  "tier": "Prismatic"
+ },
+ {
+  "name": "Blood Brother",
+  "description": "Gain Darius. Passive: Damaging basic attacks and abilities apply a stack of Hemorrhage to enemies for 5 seconds, refreshing on subsequent applications and stacking up to 5 times. Hemorrhage: For each stack, the target is dealt physical damage (+ 40/4% AD) physical damage every 1.25 seconds over the duration, up to a maximum ofphysical damage (+ (40/4)*5% AD) physical damage with each tick. Noxian Might: When you apply 5 stacks of Hemorrhage to an enemy champion, become empowered with Noxian Might for 5 seconds, granting you 30 to 75 for 10;90 to 120 for 3;150 to 270 for 5 bonus attack damage. This augment is only available for Draven.",
+  "tier": "Gold"
+ },
+ {
+  "name": "Blunt Force",
+  "description": "Increases total attack damage by a percentage.",
+  "tier": "Silver"
+ },
+ {
+  "name": "Bodyguard",
+  "description": "dash or blink grants a 35 to 250 shield, increased by 125-35 to 500-250 for 2.5 seconds (0.1 seconds cooldown per cast instance; 3 seconds cooldown per source). Any allies you pass through are also granted the same shield you have generated (cr 200 radius of collision). Up to 5 shields generated can stack on a given champion, refreshing with each generation.",
+  "tier": "Gold"
+ },
+ {
+  "name": "Bounce of the Poro King",
+  "description": "Replace Flee with Bounce of the Poro King. Bounce of the Poro King: Transform into the Poro King for 3 seconds, during which you gain 70% damage reduction, 40% bonus movement speed, cc-immune, and ghosting, but become lockout to declare basic attacks and cast abilities. Upon transformation, you also cleanse yourself of all crowd control. While transformed, you bounce up and down every 1 second, with each bounce dealing physical damage physical damage to nearby enemy champions and airborne upon landing. An enemy champion can be hit by multiple bounces, but ones beyond the first do not apply the knock back (30 second cooldown).",
+  "tier": "Prismatic"
+ },
+ {
+  "name": "Bravest of the Brave",
+  "description": "The tier of all future augment offerings is increased. If the offered augment is already prismatic, then you gain a certain amount of gold instead.",
+  "tier": "Silver"
+ },
+ {
+  "name": "Bread And Butter",
+  "description": "Your champion's first basic ability (Q) gains ability haste.",
+  "tier": "Gold"
+ },
+ {
+  "name": "Bread And Cheese",
+  "description": "Your champion's third basic ability (E) gains ability haste.",
+  "tier": "Gold"
+ },
+ {
+  "name": "Bread And Jam",
+  "description": "Your champion's second basic ability (W) gains ability haste.",
+  "tier": "Gold"
+ },
+ {
+  "name": "Bread Sandwich",
+  "description": "Gain ability haste. Casting an ability grants you 40% bonus movement speed for 2 seconds.",
+  "tier": "Prismatic"
+ },
+ {
+  "name": "Buff Buddies",
+  "description": "Grants Crest of Cinders and Crest of Insight permanently. This counts as a Burn source.",
+  "tier": "Silver"
+ },
+ {
+  "name": "Calculated Risk",
+  "description": "Your rerolls are consumed by this effect and you can no longer gain any rerolls for the remainder of the game. If you have more than 2 augments, selecting this augment immediately offers a Gold-tier augment selection screen. If you have at most 2 augments, selecting this augment immediately offers a Prismatic-tier augment selection screen.",
+  "tier": "Silver"
+ },
+ {
+  "name": "Can't Touch This",
+  "description": "Casting your ultimate grants you invulnerability for 2 seconds (8 seconds cooldown).",
+  "tier": "Prismatic"
+ },
+ {
+  "name": "Cannon Fodder",
+  "description": "At the start of the combat phase in each round, launch yourself from a catapult. The catapult lasts for up to 20 seconds before expiring.",
+  "tier": "Silver"
+ },
+ {
+  "name": "Castle",
+  "description": "Replaces Flee with Castle. Castle: Castle",
+  "tier": "Silver"
+ },
+ {
+  "name": "Celestial Body",
+  "description": "Gain bonus health, but reduce your damage output.",
+  "tier": "Gold"
+ },
+ {
+  "name": "Center of the Universe",
+  "description": "Gain Aurelion Sol. Center of the Universe: You are now permanently orbited by 6 Stars that exist at your attack range, and rotate clockwise one after another at the same constant speed. Each Star deals magic damage (+ 25% bonus AD) (+ 12% AP) magic damage to enemies that come into contact with it and has a width of er 50 units.",
+  "tier": "Prismatic"
+ },
+ {
+  "name": "Cerberus",
+  "description": "Gain the Hail of Blades and Press the Attack keystone runes. See Arena#Runes for Arena-specific overrides on these runes.",
+  "tier": "Prismatic"
+ },
+ {
+  "name": "Chain Lightning",
+  "description": "Dealing damage to an enemy champion also damages the nearest other champion within 800 units of them for true damage equal to a portion of damage instance post-mitigation.",
+  "tier": "Prismatic"
+ },
+ {
+  "name": "Chauffeur",
+  "description": "Become attach to your ally for the rest of the game, granting them 100% of your bonus movement speed as well as gaining ability haste and bonus attack speed. Dash or blink detaches you for 1.5 seconds before attaching you back to your ally. While your ally is downed, the link is temporarily broken.",
+  "tier": "Prismatic"
+ },
+ {
+  "name": "Chroma Flux",
+  "description": "Automatically cast Ezreal towards an enemy. The magical orb sticks to the first enemy champion, structure, or epic jungle monster hit and marks them for 4 seconds (10 seconds cooldown). Hitting the marked target with a basic attack or an ability will detonate the mark, deal (75 (+ 30% bonus AD) (+ 50% AP)) ( (1 + number of augments with a red sticker you have)) magic damage and grant you 5 (+ 30 number of augments with a blue sticker you have) bonus movement speed, 10 (+ 30 number of augments with a green sticker you have) armor and magic resistance for 3 seconds.",
+  "tier": "Prismatic"
+ },
+ {
+  "name": "Circle of Death",
+  "description": "Heal and health regeneration you do causes you to deal a ratio of that value in magic damage to the nearest enemy champion within 1000 units.",
+  "tier": "Prismatic"
+ },
+ {
+  "name": "Clothesline",
+  "description": "Form a tether between you and your ally that continuously Burns enemies it touches, dealing magic damage every 0.25 seconds. The tether has a width of er 100 units.",
+  "tier": "Silver"
+ },
+ {
+  "name": "Clown College",
+  "description": "Gain Shaco Backstab, Deceive and Shaco explosion. Replaces Flee with Deceive. Passive - Backstab: Your basic attacks deal physical damage (+ 50% bonus AD) (+ 35% AP) physical on-hit when hitting an enemy from behind. Active - Deceive: Become invisible for up to 3 seconds and blink to the target location within 400 units after a 0.125-second delay. Your next basic attack while in stealth deals 100 (+ 150% bonus AD) (+ 55% AP) bonus physical damage, increased to100 (1.55 + crit damage) (+ 150% (1.55 + crit damage) bonus AD) (+ 55% (1.55 + crit damage) AP) bonus physical damage if Backstab was applied (15 seconds cooldown). Passive - Hallucinate: Upon your death, release an explosion in a cr 350 radius of your death location, dealing 25% of target's maximum health magic damage to enemies within and fear them for 1 second. This effect cannot award victory to the user if they are the last one standing on their team.",
+  "tier": "Prismatic"
+ },
+ {
+  "name": "Combination Fried Rice",
+  "description": "Your abilities gains increased damage, heal and shield. However, you lose 50 ability haste. Casting an ability grants you 40% bonus movement speed for 2 seconds.",
+  "tier": "Prismatic"
+ },
+ {
+  "name": "Combo Master",
+  "description": "Gain the Electrocute and Phase Rush keystone runes. See Arena#Runes for Arena-specific overrides on these runes.",
+  "tier": "Gold"
+ },
+ {
+  "name": "Contract Killer",
+  "description": "At the start of the combat phase in each round, mark a champion on the enemy team. The mark causes them to take 15% increased damage from your team and dispense an additional kill bounty when slain. This bounty is granted to both you and your ally when the marked target is slain. Each enemy champion can only have one mark per round.",
+  "tier": "Silver"
+ },
+ {
+  "name": "Courage of the Colossus",
+  "description": "immobilize or ground an enemy champion grants a shield based on your maximum health for 3 seconds (5 seconds cooldown per cast instance). Shields can stack between multiple triggers of this effect, though not refreshing the duration of previous shields.",
+  "tier": "Prismatic"
+ },
+ {
+  "name": "Crack Open That Egg",
+  "description": "Your shield detonate upon expiration, creating an explosion that deals magic damage equal to a multiple of the shield to nearby enemies.",
+  "tier": "Silver"
+ },
+ {
+  "name": "Critical Healing",
+  "description": "Your heals and shields now have a chance equal to your critical strike chance to increase. The effectiveness benefits from your crit damage. Additionally, gain 25% critical strike chance.",
+  "tier": "Gold"
+ },
+ {
+  "name": "Critical Rhythm",
+  "description": "Your critical strikes grant you 6% bonus attack speed for 6 seconds, stacking up to several times. Additionally, gain 25% critical strike chance.",
+  "tier": "Gold"
+ },
+ {
+  "name": "Dark Blessing",
+  "description": "The next instance of healing or shielding you grant to an ally generates 5 Cursed Power (1.5 seconds cooldown). You can generate up to 40 (+ 10number of Curse augments equipped by you and your teammate) Cursed Power per round. Permanently gain ability haste equal to a percentage of your Cursed Power.",
+  "tier": "Gold"
+ },
+ {
+  "name": "Dashing",
+  "description": "Abilities with dash or blink gain ability haste. On Kalista, Kalista dash gains bonus movement speed toward its speed scaling instead.",
+  "tier": "Prismatic"
+ },
+ {
+  "name": "Dawnbringer's Resolve",
+  "description": "Upon dropping below 60% maximum health for the first time, you are heal for a certain amount of maximum health over 3 seconds.",
+  "tier": "Gold"
+ },
+ {
+  "name": "Deathtouch",
+  "description": "Basic attacks against champions on-hit generate 2 Cursed Power. You can generate up to 40 (+ 10number of Curse augments equipped by you and your teammate) Cursed Power per round. Permanently gain bonus magic damage on-hit equal to a percentage of your Cursed Power.",
+  "tier": "Gold"
+ },
+ {
+  "name": "Defensive Maneuvers",
+  "description": "Replaces Flee with Defensive Maneuvers. Defensive Maneuvers: Defensive Maneuvers Defensive Maneuvers Defensive Maneuvers",
+  "tier": "Gold"
+ },
+ {
+  "name": "Deft",
+  "description": "Grants bonus attack speed.",
+  "tier": "Silver"
+ },
+ {
+  "name": "Dematerialize",
+  "description": "Scoring a champion takedown grants permanent adaptive force. This effect can be triggered only once per champion per round. If this is your second augment, also gain 30.",
+  "tier": "Silver"
+ },
+ {
+  "name": "Demon's Dance",
+  "description": "Gain the Fleet Footwork and Grasp of the Undying keystone runes. See Arena#Runes for Arena-specific overrides on these runes.",
+  "tier": "Gold"
+ },
+ {
+  "name": "Demonic Clasp",
+  "description": "Replaces Flee with Demonic Clasp. Demonic Clasp: Demonic Clasp",
+  "tier": "Gold"
+ },
+ {
+  "name": "Desecrator",
+  "description": "immobilize an enemy champion generates 10 Cursed Power. You can generate up to 40 (+ 10number of Curse augments equipped by you and your teammate) Cursed Power per round. Permanently gain bonus armor and bonus magic resistance equal to a percentage of your Cursed Power.",
+  "tier": "Silver"
+ },
+ {
+  "name": "Despoil",
+  "description": "Dash or blink near an enemy champion generates 5 Cursed Power. You can generate up to 40 (+ 10number of Curse augments equipped by you and your teammate) Cursed Power per round. Permanently gain bonus movement speed equal to 20% of your Cursed Power.",
+  "tier": "Silver"
+ },
+ {
+  "name": "Devil on Your Shoulder",
+  "description": "Forge a pact with Little Devil, who health resource 0.5% of your current health every second, increased to 5% if there are enemy champions within 1000 units. In return, you deal bonus true damage and your basic attacks and abilities summon a Life Remnant nearby for 5 seconds (0.75-second spawn cooldown). You can absorb a Life Remnant by moving over it, heal you for 100 to 250 (+ 60% bonus AD) (+ 30% AP) and granting you bonus movement speed.",
+  "tier": "Prismatic"
+ },
+ {
+  "name": "Die Another Day",
+  "description": "Replaces Flee with Die Another Day. Die Another Day: Die Another Day",
+  "tier": "Gold"
+ },
+ {
+  "name": "Dive Bomber",
+  "description": "Your team's first death each round creates an explosion at the location of the champion that died, dealing true damage equal to a percentage of the target's maximum health to enemies within 500 units. This effect cannot award victory to the user if they are the last one standing on their team.",
+  "tier": "Silver"
+ },
+ {
+  "name": "Divine Intervention",
+  "description": "Automatically cast Taric, calling down a protective star upon you that descends over 2.5 seconds. Afterwards, you and your teammate within cr 400 units become invulnerable for 2.5 seconds. This effect activates 12-2.5 seconds after the start of the Combat Phase.",
+  "tier": "Gold"
+ },
+ {
+  "name": "Don't Blink",
+  "description": "Deal increased damage based on movement speed you have more than the target.",
+  "tier": "Silver"
+ },
+ {
+  "name": "Don't Chase",
+  "description": "Gain and activate Singed. Poison Trail: Gain ghosting and continually create a toxic cloud behind you that lingers for 3.25 seconds. The cloud inflicts poison to enemies within every 0.5 seconds, which deals magic damage (+ 20/4% bonus AD) (+ 10/4% AP) magic damage every 0.25 seconds over 2 seconds.",
+  "tier": "Silver"
+ },
+ {
+  "name": "Donation",
+  "description": "Gain 2000 upon acquiring this augment.",
+  "tier": "Gold"
+ },
+ {
+  "name": "Doomsayer",
+  "description": "The next instance of ability damage against enemy champions generates 2 Cursed Power (3 seconds cooldown). You can generate up to 40 (+ 10number of Curse augments equipped by you and your teammate) Cursed Power per round. Permanently gain adaptive force equal to a percentage of your Cursed Power.",
+  "tier": "Prismatic"
+ },
+ {
+  "name": "Double Tap",
+  "description": "Basic attacks that critical strike apply on-hit effects an additional time. Additionally, gain 25% critical strike chance.",
+  "tier": "Gold"
+ },
+ {
+  "name": "Draw Your Sword",
+  "description": "Become melee, modifying your attack range to 200 units. Additionally, gain bonus attack damage, bonus attack speed, bonus health, 15% bonus movement speed and 25% life steal. These bonuses are increased by key=%. This augment is only available for ranged champions.",
+  "tier": "Prismatic"
+ },
+ {
+  "name": "Dreadbringer",
+  "description": "For every 0.5 seconds that you are within 500 units of an enemy champion, generate 1 Cursed Power for each one in range. You can generate up to 40 (+ 10number of Curse augments equipped by you and your teammate) Cursed Power per round. Permanently gain bonus health equal to a percentage of your Cursed Power.",
+  "tier": "Prismatic"
+ },
+ {
+  "name": "Dual Wield",
+  "description": "Your basic attacks launch a bolt at the target that fires after a Estimated on-attack, deals reduced damage of the triggering attack's pre-mitigation damage, and applies on-hit effects at 40% effectiveness. Additionally, increase your total attack speed.",
+  "tier": "Prismatic"
+ },
+ {
+  "name": "Dust To Diamonds",
+  "description": "Gain 2 prismatic Stat Bonus once this augment is removed or replaced.",
+  "tier": "Silver"
+ },
+ {
+  "name": "Earthwake",
+  "description": "Dash or blink causes you to leave behind a trail cr from the location you moved to your destination that detonates after 0.75 seconds in a 300 radius, dealing physical damage per explosion to enemies hit. Enemies can only be affected once every 0.5 seconds from all cast instances.",
+  "tier": "Prismatic"
+ },
+ {
+  "name": "Energetic",
+  "description": "Gain increased Energized stack generation. Upon triggering an Energized effect, fire a bolt that deals true damage equal to 0.3% of the target's maximum health.",
+  "tier": "Silver"
+ },
+ {
+  "name": "Erosion",
+  "description": "Each instance of damage dealt to an enemy reduces their armor and magic resistance for 4 seconds, stacking up to 20 times.",
+  "tier": "Silver"
+ },
+ {
+  "name": "EscAPADe",
+  "description": "Convert all of your ability power into bonus attack damage. Additionally, increase your total attack damage.",
+  "tier": "Silver"
+ },
+ {
+  "name": "Escape Plan",
+  "description": "Upon dropping below 35% health, gain a shield for 65% of your maximum health, 150% bonus movement speed, and reduced size (75 seconds cooldown). These effects all decay over 5 seconds.",
+  "tier": "Silver"
+ },
+ {
+  "name": "Ethereal Weapon",
+  "description": "Your abilities apply on-hit effects at 100% effectiveness a number of times (1 second cooldown per target).",
+  "tier": "Gold"
+ },
+ {
+  "name": "Eureka",
+  "description": "Gain ability haste based on your ability power.",
+  "tier": "Prismatic"
+ },
+ {
+  "name": "Executioner",
+  "description": "Deal increased damage to enemies below a certain health threshold. Scoring a champion takedown resets the cooldown of all your basic abilities.",
+  "tier": "Silver"
+ },
+ {
+  "name": "Extendo-Arm",
+  "description": "Automatically cast Blitzcrank at a nearby enemy champion, airborne the first target hit towards you and stun them for 1 second (12 seconds cooldown).",
+  "tier": "Gold"
+ },
+ {
+  "name": "Fallen Aegis",
+  "description": "At the start of the combat phase in each round, gain Morgana, granting you a shield that absorbs magic damage and grants cc-immune while it holds. ''The shield's duration is refreshed once the initial delay for the combat phase is over.''",
+  "tier": "Silver"
+ },
+ {
+  "name": "Fan the Hammer",
+  "description": "Your next basic attack in each cardinal direction within attack range additionally on-attack fires 5 bolts at the target that each deals physical damage (+ 15% bonus AD) physical damage. Each direction has unique cooldown. Bolts' damage is increased by type=distance travelled. Each bolt can critically strike and applies on-hit effects at 20% effectiveness.",
+  "tier": "Prismatic"
+ },
+ {
+  "name": "Feel the Burn",
+  "description": "Replaces Flee with Feel the Burn. Feel the Burn: Feel the Burn This counts as a Burn source.",
+  "tier": "Prismatic"
+ },
+ {
+  "name": "Fey Magic",
+  "description": "Damaging enemies with your ultimate ability polymorph them into harmless critters for 2 seconds, during which their base movement speed is reduced by 60, and disarm them for the same duration (15 seconds cooldown per target).",
+  "tier": "Prismatic"
+ },
+ {
+  "name": "Final Form",
+  "description": "Casting your ultimate ability empowers you for 7.5 seconds, causing you to gain a shield based on your maximum health, omnivamp, and 30% bonus movement speed for the duration (20 seconds cooldown).",
+  "tier": "Prismatic"
+ },
+ {
+  "name": "Fire Sale",
+  "description": "Upon selecting this augment, all of your current items are sold to the shop at a higher gold value (Starter Items & Boots: 500, Legendary Item: 2500, Prismatic Item: 4000). Quest items (Needlessly Large Rod, The Golden Spatula, Wooglet's Witchcap, as well as Heartsteel if you have the Quest: Steel Your Heart augment) and consumables will not be sold from this effect. When this augment is removed or replaced, gain gold equal to 30% of gold gained from this augment.",
+  "tier": "Silver"
+ },
+ {
+  "name": "Firebrand",
+  "description": "Basic attacks on-hit apply a Burn for 5 seconds that deals bonus magic damage based on the target's maximum health. This Burn stacks infinitely and refreshes with each application. This counts as a Burn source.",
+  "tier": "Gold"
+ },
+ {
+  "name": "Firefox",
+  "description": "Automatically cast Ahri, gaining 50% bonus movement speed that decays over 2 seconds and conjuring 3 flames that orbit you clockwise for up to 2.5 seconds at a radius of cr 150 units. The flames will fly toward the nearest sight enemy champion within cr 550 units, dealing 35 to 160 (+ 25% bonus AD (+ 25% AP) magic damage, reduced to 30% of the original damage for enemies hit by subsequent flames from the same cast (7 seconds cooldown).",
+  "tier": "Silver"
+ },
+ {
+  "name": "First-Aid Kit",
+  "description": "Grants heal and shield power.",
+  "tier": "Silver"
+ },
+ {
+  "name": "Flashbang",
+  "description": "Using Flash creates an explosion around the blink location that deals magic damage (+ 70% AD) (+ 60% AP) magic damage to nearby enemies and slow them by 35% for 1.25 seconds. Additionally, the cooldown of your Flash resets every round. Removed since V26.09.",
+  "tier": "Silver"
+ },
+ {
+  "name": "Flashy",
+  "description": "Your Flash now has multiple charges with a 2-second cooldown between casts, gaining maximum charges at the start of each phase in a round. Additionally, the cooldown of your Flash resets every round.",
+  "tier": "Gold"
+ },
+ {
+  "name": "From Beginning to End",
+  "description": "Gain the Dark Harvest and First Strike keystone runes. Additionally, for each augment equipped before selecting this one, gain 8 Souls of Dark Harvest for free. See Arena#Runes for Arena-specific overrides on these keystones.",
+  "tier": "Gold"
+ },
+ {
+  "name": "Frost Wraith",
+  "description": "Automatically cast Lissandra, creating a cold pulse around you in cr 450 radius that root nearby enemies for 1.25 seconds (6.5 seconds cooldown).",
+  "tier": "Silver"
+ },
+ {
+  "name": "Frozen Foundations",
+  "description": "Replaces Flee with Frozen Foundations. Frozen Foundations: Frozen Foundations",
+  "tier": "Silver"
+ },
+ {
+  "name": "Fruits of Your Labor",
+  "description": "Increase the effects of Power Flowers. When you hit a Power Flower, your teammate gains its effects as well regardless of range and you both gain 40% bonus movement speed for 2 seconds.",
+  "tier": "Silver"
+ },
+ {
+  "name": "Gamba Anvil",
+  "description": "Gain 1000. Additionally, in your Shop, the cost of Prismatic Item, all Legendary Fighter ItemLegendary Marksman ItemLegendary Assassin ItemLegendary Mage ItemLegendary Tank ItemLegendary Support Item Legendary Item Anvils and Stat Bonus is reduced. The resale value of all Prismatic items and Legendary items is also reduced.",
+  "tier": "Prismatic"
+ },
+ {
+  "name": "Get Excited!",
+  "description": "Scoring a champion takedown grants you bonus movement speed and bonus attack speed for 8 seconds.",
+  "tier": "Gold"
+ },
+ {
+  "name": "Giant Slayer",
+  "description": "Become tiny, reducing your size and gaining bonus movement speed. Additionally, deal bonus damage against enemy champions with greater size than you.",
+  "tier": "Prismatic"
+ },
+ {
+  "name": "Glass Cannon",
+  "description": "You gain a health threshold equal to 70% maximum health which cannot be modified nor exceeded by any means. In return, you deal bonus true damage equal to a percentage of all of the damage you deal pre-mitigation.",
+  "tier": "Prismatic"
+ },
+ {
+  "name": "Goliath",
+  "description": "Grants bonus maximum health, adaptive force and size.",
+  "tier": "Prismatic"
+ },
+ {
+  "name": "Goredrink",
+  "description": "Gain omnivamp.",
+  "tier": "Silver"
+ },
+ {
+  "name": "Grevious Venom",
+  "description": "Dealing damage to an enemy champion inflicts them with venom for 3 seconds, reducing any shield they gain within the duration by 50%, and applies Grievous Wounds for the same duration. If the target had a shield at the time of application and was not already afflicted by the venom, the strength of all active shields on them is reduced by 50%. If the target heal for a total amount that is over 60% of their maximum health while continuously afflicted with Grievous Wounds, the strength of the healing reduction is increased to 80%. The shield reduction does not affect magic damage shields.",
+  "tier": "Silver"
+ },
+ {
+  "name": "Growth Spurt",
+  "description": "Replaces Flee with Growth Spurt. Growth Spurt: Enlarge yourself, causing you to airborne enemies within cr 400 units for 1 second. For a duration, you also gain bonus health and 50% increased size (45 second cooldown).",
+  "tier": "Gold"
+ },
+ {
+  "name": "Guilty Pleasure",
+  "description": "Immobilize or ground an enemy champion heal you (5 seconds cooldown per cast instance).",
+  "tier": "Silver"
+ },
+ {
+  "name": "Hat Trick",
+  "description": "Gain 3 Cappa Juice upon selecting this augment and permanently reduce the cost of Cappa Juice in your shop by 350. Upon dropping below 30% of your maximum health, gain 35% total movement speed and a 300 to 500 (+ 75% bonus movement speed) shield for 3 seconds, but lose one hat every time this effect activates (3 seconds cooldown).",
+  "tier": "Gold"
+ },
+ {
+  "name": "Heavy Hitter",
+  "description": "Basic attacks deal bonus physical damage equal to a percentage of your maximum health.",
+  "tier": "Silver"
+ },
+ {
+  "name": "Hextech Soul",
+  "description": "Grants the Hextech Dragon Soul, or a different Dragon Soul if you already have it.",
+  "tier": "Silver"
+ },
+ {
+  "name": "Hive Mind",
+  "description": "Start each round with a number of Bees following you; gain an additional Bee for each hit you or your teammate perform against Power Flowers, up to a maximum of 8 Bees. For each instance of damage dealt to an enemy champion you send a Bee to them, dealing magic damage (+ 20/8% bonus AD) (+ 20/8% AP) magic damage every 0.25 seconds on arrival. Bees return to you 6 seconds after being sent off.",
+  "tier": "Prismatic"
+ },
+ {
+  "name": "Hold Very Still",
+  "description": "Gain an improved version of Teemo. Guerrilla Warfare: Gain invisibility after 0.75 seconds without moving, being immobilize, taking damage, performing actions that break stealth, channel, or being in stasis (buff). Upon exiting stealth, gain key=% bonus attack speed for 5 seconds and 100% bonus movement speed decaying over the same duration. Your next attack after exiting stealth deals 60 to 200 (+ 60% bonus AD) (+ 40% AP) bonus magic damage. Invisibility is granted immediately at the start of the combat phase.",
+  "tier": "Silver"
+ },
+ {
+  "name": "Holy Fire",
+  "description": "Your heals and shields cause you to fire a missile to the nearest enemy champion within cr 650 units over 0.32 seconds, applying a Burn upon arrival that deals magic damage based on the target's maximum health over time. The Burn's per-tick damage increases based on the relative value of the triggering heal or shield against the maximum health of the ally recipient. This counts as a Burn source.",
+  "tier": "Gold"
+ },
+ {
+  "name": "Homeguard",
+  "description": "Gain bonus movement speed. This bonus is lost for 3 seconds after dealing damage to or taking damage from champions.",
+  "tier": "Silver"
+ },
+ {
+  "name": "Hybrid",
+  "description": "Damaging basic attacks on-hit grant you increased damage on your next damaging champion ability. Damaging champion ability grant you increased damage on your next basic attack on-hit. This effect does not stack.",
+  "tier": "Gold"
+ },
+ {
+  "name": "Ice Cold",
+  "description": "Your slow effects reduce the movement speed of targets by an additional amount.",
+  "tier": "Silver"
+ },
+ {
+  "name": "Impassable",
+  "description": "Gain the Aftershock and Glacial Augment keystone runes.",
+  "tier": "Gold"
+ },
+ {
+  "name": "Infernal Conduit",
+  "description": "Your ability hits apply a Burn for 5 seconds that deals persistent magic damage (1 second cooldown per cast instance). This Burn stacks infinitely and refreshes with each application. Damage over time abilities can apply the effect only once every 2 seconds. Additionally, all of your Burn effects reduce the cooldowns of all your basic abilities for each tick of damage they deal to a target. This counts as a Burn source.",
+  "tier": "Prismatic"
+ },
+ {
+  "name": "Infernal Soul",
+  "description": "Grants the Infernal Dragon Soul, or a different Dragon Soul if one is already obtained.",
+  "tier": "Silver"
+ },
+ {
+  "name": "It's Critical",
+  "description": "Grants critical strike chance.",
+  "tier": "Gold"
+ },
+ {
+  "name": "It's Killing Time",
+  "description": "Upon casting your ultimate ability, you apply Zed to all enemy champions (8 seconds cooldown). The mark stores a percentage of all post-mitigation damage dealt to the affected target, detonating after 5 seconds to deal true damage equal to the damage stored against them. If this augment's cooldown elapses during the channel of Fiddlesticks, Galio or Pantheon, this effect activates right before their first respective damaging effect activates.",
+  "tier": "Gold"
+ },
+ {
+  "name": "Jeweled Gauntlet",
+  "description": "Your abilities can now critical strike to deal higher damage. Additionally, gain critical strike chance based on your ability power. If both Jeweled Gauntlet and Vulnerability are equipped, only rolls the critical strike chance of the augment that has the higher critical damage (or either if equal).",
+  "tier": "Prismatic"
+ },
+ {
+  "name": "Juice Box",
+  "description": "Each round, you and your ally gain several Juices (Cappa Juice Juice of Haste Juice of Power Juice of Vitality) for free that is automatically consumed at the start of the combat phase.",
+  "tier": "Silver"
+ },
+ {
+  "name": "Juice Press",
+  "description": "The price of Juice of Haste, Juice of Power and Juice of Vitality in your and your teammate's shop is reduced by 50% (500*0.5). Juices that you and your teammate consume grant additional effects. Cappa Juice: 1 additional Cappa Juice. Juice of Haste: 20% bonus movement speed. Juice of Power: 15% armor penetration and 15% magic penetration. Juice of Vitality: 25% heal and shield power. Removed since V26.09.",
+  "tier": "Silver"
+ },
+ {
+  "name": "Juiced",
+  "description": "Basic attacks on-hit against enemy champions consume 2.5% of your maximum mana to deal bonus magic damage based on your maximum mana. This damage can critically strike for 100 bonus damage.",
+  "tier": "Silver"
+ },
+ {
+  "name": "Keystone Conjurer",
+  "description": "Gain the Arcane Comet and Summon Aery keystone runes. See Arena#Runes for Arena-specific overrides on Summon Aery.",
+  "tier": "Gold"
+ },
+ {
+  "name": "Kill Secured",
+  "description": "Gain 100% bonus movement speed towards enemy champions below 40% of their maximum health.",
+  "tier": "Silver"
+ },
+ {
+  "name": "Laser Eyes",
+  "description": "Continuously fire a laser in a line 700 units from your facing direction, dealing magic damage (+ 56/4% AD) (+ 36/4% AP) magic damage every 0.25 seconds to enemies in its width of 80 units.",
+  "tier": "Prismatic"
+ },
+ {
+  "name": "Leg Day",
+  "description": "Gain bonus movement speed and slow resist.",
+  "tier": "Silver"
+ },
+ {
+  "name": "Light 'em Up!",
+  "description": "Basic attacks on-hit generate a stack, up to 4. The fourth stack consumes them all to quickly launch 4 fireworks at the target that deal magic damage on-hit.",
+  "tier": "Silver"
+ },
+ {
+  "name": "Light Warden",
+  "description": "Automatically cast Lux, throwing a warding light towards your ally which grants a shield for 25+3*x (+ 7.5% bonus AD) (+ 20% AP) to you and your ally for 2.5 seconds upon coming into contact with it. After reaching maximum range, the light then homes back to you to grant the same shield again when it passes through you and your ally, stacking with the previous shield and refreshing its duration (8 seconds cooldown).",
+  "tier": "Gold"
+ },
+ {
+  "name": "Lightning Strikes",
+  "description": "Increase your bonus attack speed gained from all sources. While at as attack speed or higher, your basic attacks deal 40 bonus magic damage on-hit.",
+  "tier": "Gold"
+ },
+ {
+  "name": "Mad Scientist",
+  "description": "At the start of the combat phase in each round, gain either 30% adaptive force, bonus health and 40% increased size, or ability haste, 40% bonus movement speed and 40% reduced size.",
+  "tier": "Prismatic"
+ },
+ {
+  "name": "Magic Missile",
+  "description": "Dealing damage to an enemy with an ability within cr 1000 units fires 3 missiles at them that each deal true damage equal to 0.33% of the target's maximum health, increased to up to 1% based on distance travelled. This effect can only trigger once every 6 seconds from the same cast.",
+  "tier": "Gold"
+ },
+ {
+  "name": "Magical Girl",
+  "description": "Each round, a star falls over 20 seconds. You can pick up the star by walking within cr units of its landing location. After picking it up, you transform into a Magical Girl, gain adaptive force and a shield. Upon transformation, you airborne nearby enemies to cr units from you, and cause them to dance for 2 seconds, but granting them invulnerability for the same duration. As a Magical Girl, every 5 to 10 seconds (based on the number of enemies within cr units from you), several stars fall from the sky striking around you and each of your enemies, dealing 100 to 500 (+ 25% AP) magic damage to those hit.",
+  "tier": "Prismatic"
+ },
+ {
+  "name": "Marksmage",
+  "description": "Basic attacks deal bonus physical damage based on your ability power.",
+  "tier": "Gold"
+ },
+ {
+  "name": "Master of Duality",
+  "description": "Basic attacks on-hit grant 6 to 18 ability power and ability casts grant 3 to 9 bonus attack damage. This effect stacks infinitely and lasts until the end of the current round phase.",
+  "tier": "Prismatic"
+ },
+ {
+  "name": "Mercy",
+  "description": "When your team triggers Combo Breaker by immobilize an enemy champion for 4 seconds out of the last 7 seconds, you become enraged and your next immobilize effects deal magic damage based on your maximum health to the target. This effect resets every round.",
+  "tier": "Gold"
+ },
+ {
+  "name": "Mind to Matter",
+  "description": "Grants bonus health equal to a percentage of your maximum mana.",
+  "tier": "Silver"
+ },
+ {
+  "name": "Minionmancer",
+  "description": "Your pet deal increased damage as well as gain bonus health and size.",
+  "tier": "Gold"
+ },
+ {
+  "name": "Mirror Image",
+  "description": "Gain an improved version of LeBlanc. Mirror Image: Upon being damaged to 30% maximum health, create 4 clone of yourself, after which you and your clones instantly become invisible for 1.25 seconds (30 seconds cooldown). Your clones can mimic your basic attack animation, though cannot deal damage and last for 8 seconds. One clone may move in front of you, the others will move toward random directions. Clones have a 25 bounty.",
+  "tier": "Silver"
+ },
+ {
+  "name": "Mountain Soul",
+  "description": "Grants the Mountain Dragon Soul, or a different Dragon Soul if one is already obtained.",
+  "tier": "Silver"
+ },
+ {
+  "name": "Multitool",
+  "description": "Gain the Multitool in your inventory. At each Shopping Phase, you can choose 1 out of 5 random items on the top of your inventory for Multitool to transform into. Multitool can provide prismatic items after the 4th round. Removed since V26.09.",
+  "tier": "Gold"
+ },
+ {
+  "name": "Mystic Punch",
+  "description": "Basic attacks on-hit reduce the remaining cooldowns of your abilities by 1.25 seconds.",
+  "tier": "Prismatic"
+ },
+ {
+  "name": "Nesting Doll",
+  "description": "Upon taking fatal damage, you enter a downed state as normal but modify the arm time for the revive and automatically revive yourself without the help of your ally over 8 seconds. Additionally, you can enter the downed state for revival an additional time after the first revive, for a total of 2 revives per round. Each time you revive however, you respawn with reduced maximum health and size. The first revive reduces your maximum health by 30% and size by 20% and the second does so by 51% and 40% (70% total maximum health and 80% size for first revive, then 49% total maximum health and 60% size for the second), and so on. This effect only activates while your ally is alive and is cancelled immediately if they die while you are in the downed state. You and your ally can enter the downed state even after one of you has already been revived from one, though not a second time for your ally. If your ally stands in your revival zone, the revive occurs faster. Upon reviving, you airborne all nearby enemies.",
+  "tier": "Prismatic"
+ },
+ {
+  "name": "Now You See Me",
+  "description": "Replaces Flee with Now You See Me. Now You See Me: Now You See Me Now You See Me",
+  "tier": "Silver"
+ },
+ {
+  "name": "Null",
+  "description": "No effect. Error: This augment is only granted when the Parasitic Mutation augment has failed to copy an augment.",
+  "tier": "Prismatic"
+ },
+ {
+  "name": "Numb to Pain",
+  "description": "Gain Death's Dance Ignore Pain. Ignore Pain: Reduce some post-mitigation damage received and instead store it to successively take it as true damage over 6 seconds, dealing a sixth of the stored damage each second.",
+  "tier": "Silver"
+ },
+ {
+  "name": "Oathsworn",
+  "description": "Replaces Flee with Kalista. Fate's Call: Retrieve your ally and hold them for 4 seconds, dash them to yourself over 1 second and cleanse them from all crowd control, as well as rendering them invulnerable and untargetable for the duration (60 seconds cooldown). While being held, your ally is vanish and can dash with displacement immunity to end ''Fate's Call's'' effects and reappear at the target location; after the duration, they will automatically do so at maximum range from your facing direction. The ally's dash stops upon colliding with an enemy champion, airborne up all nearby enemies briefly and landing to their base attack range from the target collided with.",
+  "tier": "Gold"
+ },
+ {
+  "name": "Ocean Soul",
+  "description": "Grants the Ocean Dragon Soul, which has a modified base heal value of 100, or a different Dragon Soul if one is already obtained.",
+  "tier": "Silver"
+ },
+ {
+  "name": "OK Boomerang",
+  "description": "Automatically cast Sivir at a nearby enemy, dealing physical damage to enemies hit (7 seconds cooldown).",
+  "tier": "Gold"
+ },
+ {
+  "name": "Ominous Pact",
+  "description": "Your abilities now have a health resource of 5% current health to cast them. In return, you gain ability power, bonus movement speed and omnivamp based on your missing health.",
+  "tier": "Prismatic"
+ },
+ {
+  "name": "Omni Soul",
+  "description": "Grants random Dragon Souls.",
+  "tier": "Prismatic"
+ },
+ {
+  "name": "Orbital Laser",
+  "description": "Replaces Flee with Orbital Laser. Orbital Laser: Orbital Laser",
+  "tier": "Prismatic"
+ },
+ {
+  "name": "Outlaw's Grit",
+  "description": "Dash or blink grants bonus armor and bonus magic resistance, stacking up to 5 times. This effect lasts until the end of the current round phase.",
+  "tier": "Gold"
+ },
+ {
+  "name": "Overflow",
+  "description": "Your abilities' mana costs are doubled, but you also gain increased damage as well as self and outgoing heal and shield, based on your maximum mana.",
+  "tier": "Gold"
+ },
+ {
+  "name": "Pandora's Box",
+  "description": "Your current augments transform into an equal number of completely random Prismatic ones.",
+  "tier": "Prismatic"
+ },
+ {
+  "name": "Panic Room",
+  "description": "Upon taking fatal damage for the first time, you become untargetable, transforming into a wisp, and are restored to a portion of your maximum health. After 1 second, dash to a random location on the map 1500–3000 units away at 3500 unit/s speed and become targetable again upon arrival. The target location is always inside the Ring of Fire and up to 1500 units away from its edge.",
+  "tier": "Silver"
+ },
+ {
+  "name": "Parasitic Mutation",
+  "description": "Copy a random augment from either champion on the enemy team when the Combat Phase starts, with the copied augment changing every round.",
+  "tier": "Silver"
+ },
+ {
+  "name": "Parasitic Relationship",
+  "description": "You heal for a part of the damage dealt by your ally.",
+  "tier": "Gold"
+ },
+ {
+  "name": "Perseverance",
+  "description": "Grants a great amount of base health regeneration, increased while below a certain health threshold.",
+  "tier": "Gold"
+ },
+ {
+  "name": "Phenomenal Evil",
+  "description": "Gain Veigar. Phenomenal Evil Power: Generate a permanent stack of Phenomenal Evil each time you damage an enemy champion with ability damage. This effect cannot trigger more than once every second globally and once every 5 seconds from the same cast instance. For each stack, gain ability power. If this is your second augment, start with 40 Phenomenal Evil stacks, granting you 40 ability power.",
+  "tier": "Gold"
+ },
+ {
+  "name": "Pinball",
+  "description": "Replaces Flee with Mark. Your Mark is empowered to instead throw a pinball, which deals 100 to 500 bonus true damage and ricochets off of terrain that it collides with. Each time the pinball ricochets, its remaining travel distance is reset, it increases in size by 25%, deals 20% increased damage, and reduces Mark remaining cooldown by cooldown. The pinball can ricochet up to 4 times, for a maximum radius increase of 100% and a damage increase of 80%. Additionally, your Mark gains 50 ability haste.",
+  "tier": "Gold"
+ },
+ {
+  "name": "Prismatic Egg",
+  "description": "Scoring a champion takedown generates a stack, once per champion per round. This augment will transform into a free Prismatic Item, a Prismatic Augment selection and a free Stat Bonus at 5 stacks. These bonuses are granted at the start of the shop phase after a combat phase where the stack requirement is achieved.",
+  "tier": "Prismatic"
+ },
+ {
+  "name": "Protein Shake",
+  "description": "Gain 15% (+ 25% per 100 bonus armor) (+ 25% per 100 bonus magic resistance) heal and shield power.",
+  "tier": "Prismatic"
+ },
+ {
+  "name": "Purist - Caster",
+  "description": "Convert all of your bonus attack speed into ability haste at a rate of 0.65 ability haste per 1% bonus attack speed. Additionally, your abilities' total cooldowns are reduced by cooldown reduction.",
+  "tier": "Silver"
+ },
+ {
+  "name": "Quantum Computing",
+  "description": "Automatically cast an improved version of Camille, winding over 0.75 seconds to slash in a 650 radius around you. The slash deals physical damage to enemies within the area (12 seconds cooldown). Enemies hit by the outer edge of the circle take bonus physical damage equal to 10% (+ 2.5% per 100 bonus AD) (+ 1.6% per 100 AP) (+ 0.1% per 100 bonus health) of their maximum health and are slow decaying over 2 seconds. Additionally, you are heal for a part of the bonus post-mitigation damage against enemy champions hit by the outer edge.",
+  "tier": "Prismatic"
+ },
+ {
+  "name": "Quest: Angel of Retribution",
+  "description": "Quest: Heal allied champions for 2500 in total, or mitigate 2500 damage for them. Reward: Upon completing your Quest, gain 100% bonus attack speed and empower your basic attacks to deal bonus magic damage equal to 350% of your heal and shield power.",
+  "tier": "Gold"
+ },
+ {
+  "name": "Quest: Icathia's Fall",
+  "description": "Gain Bami's Cinder. You can now purchase Hollow Radiance and Sunfire Aegis in spite of the item limit imposed by Immolate. Quest: Obtain Hollow Radiance and Sunfire Aegis. Reward: Upon completing your Quest, convert the items you obtained for the quest into Void Immolation. ''Void Immolation counts as 2 Burn effect sources.",
+  "tier": "Prismatic"
+ },
+ {
+  "name": "Quest: Mad Hatter",
+  "description": "Quest: Wear 10 Cappa Juice simultaneously. Reward: For each hat currently worn, gain 12, 8 bonus armor, 8 bonus magic resistance, 3% tenacity and 4 bonus movement speed. However, you now lose half your hats upon losing a round. If the requirements are fulfilled at any point during a Combat Phase, only grants the rewards after the end of the current round. Rewards cannot be earned mid-combat.",
+  "tier": "Gold"
+ },
+ {
+  "name": "Quest: Steel Your Heart",
+  "description": "Quest: Obtain Heartsteel and accumulate over 400 bonus health from Colossal Consumption. Reward: Upon completing your Quest, increase the bonus health previously and future gained from Heartsteel Colossal Consumption by 300%, and gain bonus health regeneration equal to 12.5% of the bonus health gained from Colossal Consumption.",
+  "tier": "Gold"
+ },
+ {
+  "name": "Quest: Urf's Champion",
+  "description": "Quest: Score 8 champion takedown, up to one for each enemy per round. Reward: Upon completing your Quest, you receive The Golden Spatula. The Golden Spatula counts as a Burn source.",
+  "tier": "Gold"
+ },
+ {
+  "name": "Quest: Wooglet's Witchcap",
+  "description": "Gain a Needlessly Large Rod that has its ability power stat modified to 120 AP. Quest: Obtain Rabadon's Deathcap and Zhonya's Hourglass. Reward: Upon completing your Quest, convert the items you obtained for the quest into Wooglet's Witchcap.",
+  "tier": "Prismatic"
+ },
+ {
+  "name": "Rabble Rousing",
+  "description": "Casting an ability heal you, based on your maximum health.",
+  "tier": "Gold"
+ },
+ {
+  "name": "Rags to Riches",
+  "description": "Gain 2500 once this augment is removed or replaced.",
+  "tier": "Silver"
+ },
+ {
+  "name": "Raid Boss",
+  "description": "At the start of the combat phase in each round, you are now imprisoned in the center of the battlefield for 9 seconds, becoming suppression in the duration. While imprisoned, you gain key=% damage reduction (including against true damage) and cc-immune, and increase your attack damage, ability power, maximum health, and size according to the time you're imprisoned. At the end of the duration, or upon being damaged to 50% maximum health otherwise, you are set free, airborne all nearby enemies and losing the damage reduction and crowd control immunity but keeping the other bonuses until the end of the round. Additionally, you receive a shield that absorbs damage equal to a percentage of your maximum health and lasts until destroyed.",
+  "tier": "Prismatic"
+ },
+ {
+  "name": "Recursion",
+  "description": "Grants ability haste.",
+  "tier": "Gold"
+ },
+ {
+  "name": "Repulsor",
+  "description": "Upon dropping below 60% or 30% of your maximum health, each for the first time in a round, airborne all enemies within a cr 500 radius by 750 units.",
+  "tier": "Silver"
+ },
+ {
+  "name": "Restart",
+  "description": "Automatically refresh your basic abilities' cooldowns cooldown.",
+  "tier": "Gold"
+ },
+ {
+  "name": "Restless Restoration",
+  "description": "You constantly heal while moving.",
+  "tier": "Gold"
+ },
+ {
+  "name": "Rice And Chicken",
+  "description": "Your champion's first basic ability (Q) gains increased damage and increased heal and shield, but loses 50 ability haste.",
+  "tier": "Gold"
+ },
+ {
+  "name": "Rice And Fish",
+  "description": "Your champion's second basic ability (W) gains increased damage and increased heal and shield, but loses 50 ability haste.",
+  "tier": "Gold"
+ },
+ {
+  "name": "Rice And Pork",
+  "description": "Your champion's third basic ability (E) gains increased damage and increased heal and shield, but loses 50 ability haste.",
+  "tier": "Gold"
+ },
+ {
+  "name": "Righteous Fury",
+  "description": "Self and outgoing healing or shielding grants you increased ability damage (3 seconds cooldown). This effect can only occur once per cast instance, stacks infinitely and lasts until the end of the current round phase.",
+  "tier": "Prismatic"
+ },
+ {
+  "name": "Scavenger",
+  "description": "Increase your augment count to 6. When you defeat a team, a selection screen of their augments will open in the shopping phase of the next round. From now, Augment Selections only provide Augment Level Ups. If none of their augments are applicable to you, you'll gain 500 instead.",
+  "tier": "Gold"
+ },
+ {
+  "name": "Scoped Weapons",
+  "description": "Gain attack range. Removed since V26.09.",
+  "tier": "Silver"
+ },
+ {
+  "name": "Scopier Weapons",
+  "description": "Gain attack range. Removed since V26.09.",
+  "tier": "Gold"
+ },
+ {
+  "name": "Scopiest Weapons",
+  "description": "Gain attack range.",
+  "tier": "Prismatic"
+ },
+ {
+  "name": "Searing Dawn",
+  "description": "Gain Leona. Sunlight: Your abilities mark enemies, causing them to take bonus magic damage based on their maximum health from your ally's next basic attack or ability hit against them (0.75-second cooldown per target).",
+  "tier": "Gold"
+ },
+ {
+  "name": "Self Destruct",
+  "description": "Automatically get a bomb attached to you that detonates after cooldown, creating an explosion that deals true damage based on the target's maximum health to enemies within 350 units and airborne for 0.75 seconds (13 seconds cooldown). The bomb's duration is not refreshed when the initial delay for the combat phase elapses.",
+  "tier": "Silver"
+ },
+ {
+  "name": "Serve Beyond Death",
+  "description": "Upon taking fatal damage for the first time, you are restored to 100% maximum health but suffer true damage over time until you die from reaching 0 health. Scoring a champion takedown ends this effect's damage immediately and sets your current health to a percentage of maximum health.",
+  "tier": "Silver"
+ },
+ {
+  "name": "Shadow Runner",
+  "description": "After dash, blink, or exiting stealth, gain bonus movement speed for a period of time.",
+  "tier": "Silver"
+ },
+ {
+  "name": "Shrink Engine",
+  "description": "Scoring a champion takedown generates a stack, stacking infinitely. For each stack, gain ability haste and bonus movement speed, and reduce your size by 4%. Lose a proportion of stacks on death. Size reduction is capped at 80% (20 stacks).",
+  "tier": "Gold"
+ },
+ {
+  "name": "Shrink Ray",
+  "description": "Basic attacks reduce the target's damage dealt for 3 seconds, refreshing with each hit. Their size is also reduced significantly for the duration.",
+  "tier": "Gold"
+ },
+ {
+  "name": "Silver Spoon",
+  "description": "For each Silver augment you have, gain increased damage.",
+  "tier": "Silver"
+ },
+ {
+  "name": "Skilled Sniper",
+  "description": "Hitting an enemy with a basic ability while located at least er 700 units away from them at the time of the hit cooldown of that ability to 0.5 seconds. If the ability hit is from a damage over time effect, the cooldown of the ability is instead reduced to 3 seconds if it is not already below that.",
+  "tier": "Gold"
+ },
+ {
+  "name": "Slap Around",
+  "description": "Immobilize or ground an enemy champion grants you adaptive force, stacking infinitely (5 seconds cooldown per cast instance). This effect lasts until the end of the current round phase.",
+  "tier": "Silver"
+ },
+ {
+  "name": "Slime Time",
+  "description": "Automatically cast Zac, releasing a burst of slime in a cr 450 radius around you and dealing magic damage (+ 3 to 7 (+ 1.5% per 100 bonus AD) (+ 1.5% per 100 AP) of target's maximum health) magic damage to enemies hit (7 seconds cooldown). Additionally, hitting a champion secretes a slime blob toward a nearby location. Both you and enemy champions can interact with the blob by moving over it; you may consume it to heal yourself for 3 to 6 of your maximum health, while an enemy may destroy it to deny the effect.",
+  "tier": "Silver"
+ },
+ {
+  "name": "Slow and Steady",
+  "description": "Your base attack speed is set to a static amount of as and your attack rate no longer benefits from any source of attack speed bonuses. In return, you convert all bonus attack speed into bonus attack damage.",
+  "tier": "Gold"
+ },
+ {
+  "name": "Slow Cooker",
+  "description": "Surrounds you in flames, causing you to apply a Burn every second to enemies within cr 500 units for 5 seconds that deals magic damage. This Burn stacks infinitely and refreshes with each application. This counts as a Burn source.",
+  "tier": "Prismatic"
+ },
+ {
+  "name": "Snowball Fight!",
+  "description": "Replaces Flee with Mark / Dash. Mark: Throws a snowball in the target direction that deals 15 to 100 true damage to the first enemy hit and marks them for 3 seconds (6 seconds cooldown). While the target is marked, you are granted the ability to cast Dash. Dash: You dash to the marked target while being untargetable, dealing the same damage again upon arrival.",
+  "tier": "Silver"
+ },
+ {
+  "name": "Sonic Boom",
+  "description": "Granting a buff, heal, or shield to your ally deals 30 to 150 true damage to enemies within 500 units of them and slow targets for 1.5 seconds (2 seconds cooldown).",
+  "tier": "Silver"
+ },
+ {
+  "name": "Soul Siphon",
+  "description": "Your critical strike heal you for a part of damage dealt. Additionally, gain 25% critical strike chance.",
+  "tier": "Gold"
+ },
+ {
+  "name": "Speed Demon",
+  "description": "Whenever you damage an enemy champion with an ability, gain bonus movement speed decaying over 0.75 seconds.",
+  "tier": "Silver"
+ },
+ {
+  "name": "Spellcraft",
+  "description": "Replaces Flee with Spellcraft. Spellcraft: Spellcraft",
+  "tier": "Prismatic"
+ },
+ {
+  "name": "Spellwake",
+  "description": "Hitting an enemy champion with an ability sends a trail centered from you to the location they were hit, detonating in a 100 width radius after 0.75 seconds to deal magic damage to enemies within. This effect can only trigger once every 6 seconds from the same cast.",
+  "tier": "Prismatic"
+ },
+ {
+  "name": "Spin Me Right Round",
+  "description": "Replaces Flee with Akshan. Heroic Swing - Active: You can activate Heroic Swing three times before the ability goes on cooldown, and you can use the third cast only after 0.5 seconds of the second cast. An attack or movement command may be input to use the second and third casts. First Cast: Fire a hook in the target direction that embeds in the first terrain hit for 2 seconds. ''Heroic Swing's second cast can be used while the hook is attached. If the hook fails to attach or you become immobilize, ground, or polymorph within the duration, Heroic Swing is cancelled and placed on full cooldown. Second Cast: dash around the terrain in either a clockwise or counterclockwise direction based on the position of the cursor relative to your facing direction, stopping upon colliding with an enemy champion or terrain. While swinging, fire at the nearest sight enemy within cr 500 units every 0.2 to deal them physical damage (+ 15% AD) (1 + 0.3 per 100% bonus attack speed) physical damage and apply on-hit effects for each shot, with on-hit damage reduced to 25% effectiveness. The dash will be knockdown if you are affected by any immobilize or polymorph crowd control during the dash. Third Cast: End the swing by dash to the target location and fire one last shot at a nearby sight enemy. Scoring an enemy champion takedown reduces Heroic Swing's'' current cooldown to 0.5 seconds.",
+  "tier": "Silver"
+ },
+ {
+  "name": "Spin To Win",
+  "description": "Your spinning abilities deal increased damage and benefit from ability haste.",
+  "tier": "Silver"
+ },
+ {
+  "name": "Spirit Infusion",
+  "description": "Gain 10% heal and shield power. After casting your ultimate ability, increase your heal and shield power by 50% for 10 seconds (10 seconds cooldown). Removed since V26.09.",
+  "tier": "Silver"
+ },
+ {
+  "name": "Spirit Link",
+  "description": "Redirect a part of the damage dealt to your ally to you, and heal yourself equal to a part of the healing they receive.",
+  "tier": "Prismatic"
+ },
+ {
+  "name": "Stackosaurus Rex",
+  "description": "Increase the number of permanent stacks you gain from abilities, augments and items by 75%.",
+  "tier": "Silver"
+ },
+ {
+  "name": "Stats!",
+  "description": "Upon selecting this augment, gain Stat Bonus for free.",
+  "tier": "Silver"
+ },
+ {
+  "name": "Stats on Stats!",
+  "description": "Upon selecting this augment, gain Stat Bonus for free.",
+  "tier": "Gold"
+ },
+ {
+  "name": "Stats on Stats on Stats!",
+  "description": "Upon selecting this augment, gain Stat Bonus for free.",
+  "tier": "Prismatic"
+ },
+ {
+  "name": "Stuck In Here With Me",
+  "description": "Casting your ultimate ability grants you an aura for 2 seconds, growing in size over the duration to up to size. After the duration, you taunt all enemies within the aura and gain 50% damage reduction for the same duration (30 seconds cooldown). Additionally, gain 30 ultimate haste. ''Aura is activated once the ultimate's effect starts or has elapsed.''",
+  "tier": "Prismatic"
+ },
+ {
+  "name": "Summoner Revolution",
+  "description": "The first several times you use each unique summoner spell in the current phase of the round, set its cooldown to cooldown instead of its default. Additionally, the cooldown of your Flash resets every round.",
+  "tier": "Gold"
+ },
+ {
+  "name": "Summoner's Roulette",
+  "description": "Replace both of your summoner spells with random ones available in a pool. After using a summoner spell during the combat phase, replace the spell in the respective slot with another random one. Summoner Spell Pool: Banner of Command, Barrier, Blade Waltz, Castle, Cleanse, Mark / Dash, Defensive Maneuvers, Die Another Day, Exhaust, Feel the Burn, Flash, Flee, Ghost, Heal, Ignite, Vanish",
+  "tier": "Prismatic"
+ },
+ {
+  "name": "Symbiotic Mutation",
+  "description": "Copy a random augment from your teammate upon selecting this augment and upon entering a new round's Shop Phase, with the copied augment changing every round. This effect cannot grant you an augment that is not applicable to your champion.",
+  "tier": "Gold"
+ },
+ {
+  "name": "Symphony of War",
+  "description": "Gain the Conqueror and Lethal Tempo keystone runes. See Arena#Runes for Arena-specific overrides on these keystones.",
+  "tier": "Prismatic"
+ },
+ {
+  "name": "Tank Engine",
+  "description": "Scoring a champion takedown permanently grants bonus maximum health and size. This effect can be triggered only once per champion per round.",
+  "tier": "Gold"
+ },
+ {
+  "name": "Tank It Or Leave It",
+  "description": "Gain Critical Defend Chance equal to 100% of your critical strike chance, up to 50%. Additionally, gain 25% critical strike chance. Critical Defend Chance: Grants you a chance to reduce an instance of damage taken.",
+  "tier": "Silver"
+ },
+ {
+  "name": "Tap Dancer",
+  "description": "Basic attacks on-hit grant bonus movement speed, stacking infinitely and lasting until the end of the current round phase. Additionally, gain bonus attack speed equal to 10% of your total movement speed.",
+  "tier": "Prismatic"
+ },
+ {
+  "name": "The Brutalizer",
+  "description": "Grants bonus attack damage, ability haste, and lethality.",
+  "tier": "Silver"
+ },
+ {
+  "name": "Thread the Needle",
+  "description": "Grants armor penetration and magic penetration.",
+  "tier": "Gold"
+ },
+ {
+  "name": "Tormentor",
+  "description": "Immobilize or ground an enemy champion inflicts them with a Burn for 5 seconds, dealing magic damage based on the target's maximum health (5 seconds cooldown per cast instance). This Burn stacks infinitely and refreshes with each application. This counts as a Burn source.",
+  "tier": "Silver"
+ },
+ {
+  "name": "Trailblazer",
+  "description": "Dash or blink causes you to inflict the nearest enemy champion within cr 650 units with a Burn for 5 seconds, dealing magic damage based on the target's maximum health (1.5 seconds cooldown per cast instance). This Burn stacks infinitely and refreshes with each application. This counts as a Burn source.",
+  "tier": "Silver"
+ },
+ {
+  "name": "Transmute: Chaos",
+  "description": "Gain two completely random augments, excluding the other two offerings in your current assortment.",
+  "tier": "Prismatic"
+ },
+ {
+  "name": "Transmute: Gold",
+  "description": "Gain one random Gold augment, excluding the other two offerings in your current assortment.",
+  "tier": "Silver"
+ },
+ {
+  "name": "Transmute: Prismatic",
+  "description": "Gain one random Prismatic augment, excluding the other two offerings in your current assortment.",
+  "tier": "Gold"
+ },
+ {
+  "name": "Transmute: Silver",
+  "description": "Gain completely random silver augments to fill all available slots. You can no longer receive new augments, but replace or upgrade existing ones.",
+  "tier": "Prismatic"
+ },
+ {
+  "name": "Trash To Treasure",
+  "description": "Gain a prismatic augment selection when this augment is removed or replaced.",
+  "tier": "Silver"
+ },
+ {
+  "name": "Trickster Demon",
+  "description": "Upon exiting stealth, unleash an explosion in a cr 300 radius around you, dealing magic damage to nearby enemies. Upon your clone and traps being destroyed or expiring, they will also trigger this effect around them.",
+  "tier": "Gold"
+ },
+ {
+  "name": "Trueshot Prodigy",
+  "description": "Upon damaging an enemy while located at over cr 700 units away at the time of the hit, cast Ezreal in their direction. The barrage deals magic damage (+ 100% bonus AD) (+ 70% AP) magic damage to enemies it passes through. This augment has cooldown on each target.",
+  "tier": "Prismatic"
+ },
+ {
+  "name": "Twice Thrice",
+  "description": "Basic attacks generate a stack. At maximum stack, your next basic attack consumes all stacks to apply on-hit effects again at 100% effectiveness.",
+  "tier": "Gold"
+ },
+ {
+  "name": "Twin Fire",
+  "description": "Damaging abilities against enemy champions launch Firecrackers at the target that each deal magic damage (+ 7% bonus AD) (+ 7% AP) magic damage (5 seconds cooldown). Additionally, gain 25% critical strike chance.",
+  "tier": "Silver"
+ },
+ {
+  "name": "Typhoon",
+  "description": "Basic attacks fire a bolt at an additional target that deals physical damage and applies on-hit effects at 100% effectiveness.",
+  "tier": "Silver"
+ },
+ {
+  "name": "Ultimate Revolution",
+  "description": "Casting your ultimate ability resets its cooldown immediately after its effect starts or has elapsed. This may occur only once per phase in a round.",
+  "tier": "Prismatic"
+ },
+ {
+  "name": "Ultimate Roulette",
+  "description": "Replaces Flee with a random champion's ultimate ability, available from a pool. After using the granted ultimate ability during the combat phase, replace the ultimate in the respective slot with another random one after the cooldown for this effect elapses (20 to 15 for 3 seconds cooldown, increased to 25 to 20 for 3 for Dr. Mundo). Ultimate Ability Pool: Cho'Gath, Dr. Mundo, Gangplank, Gragas, Lucian, Lux, Morgana. ''You can receive your own champion's ultimate ability from this augment. Ultimate abilities granted by this effect count as an ultimate for all purposes.''",
+  "tier": "Prismatic"
+ },
+ {
+  "name": "Ultimate Unstoppable",
+  "description": "Casting your ultimate ability grants you cc-immune (8 seconds cooldown).",
+  "tier": "Silver"
+ },
+ {
+  "name": "Undying Guard",
+  "description": "Upon activating Zaahen revive, deal 75 (+ 100% AD) (+ 110% AP) (+ 15% of target's current health) physical damage to nearby enemies and airborne all targets hit up to cr 700 units over 0.75 seconds, as well as stun them for the same duration. For the next 4 seconds, gain 30% bonus movement speed and become invulnerable against enemy champions farther than cr 450 units from yourself. This augment is only available for Zaahen.",
+  "tier": "Gold"
+ },
+ {
+  "name": "Unshackled",
+  "description": "You can now cast Sylas on your ally to steal their ability. When you score a takedown, the total lockout duration on a single target and the total cooldown of your ultimate are reduced by cooldown. Gain 60 Ultimate Haste. This augment is only available for Sylas.",
+  "tier": "Gold"
+ },
+ {
+  "name": "Unstable Transmutation",
+  "description": "At the start of each round, this augment transforms into a random augment, either without levels or at its max level.",
+  "tier": "Gold"
+ },
+ {
+  "name": "Upgrade Collector",
+  "description": "Gain 250 on taking this augment. Upgrades The Collector, empowering Death to have its execution threshold increased each time you kill an enemy champion, and Taxes to generate higher gold from kills. Execution threshold can stack up to 15 times.",
+  "tier": "Silver"
+ },
+ {
+  "name": "Upgrade Hubris",
+  "description": "Gain 250 on taking this augment. Upgrades Hubris, empowering Eminence to heal you for 5% maximum health + (3% per stack) missing health upon being triggered and grant you 10 (+ 5 per stack) bonus movement speed for its duration.",
+  "tier": "Gold"
+ },
+ {
+  "name": "Upgrade Sword of Blossoming Dawn",
+  "description": "Upgrades Sword of Blossoming Dawn, empowering Peppermint to have its heal increased by 250%. Additionally, you gain 100% bonus attack speed.",
+  "tier": "Prismatic"
+ },
+ {
+  "name": "Vanish",
+  "description": "Replaces Flee with Vanish. Vanish: Vanish",
+  "tier": "Gold"
+ },
+ {
+  "name": "Veil of Warding",
+  "description": "Grants a spell shield that blocks the next hostile ability cooldown (cooldown timer does not restart from champion damage taken).",
+  "tier": "Silver"
+ },
+ {
+  "name": "Vengeance",
+  "description": "After your ally dies once, gain increased damage and omnivamp for the remainder of the round.",
+  "tier": "Gold"
+ },
+ {
+  "name": "Vulnerability",
+  "description": "Damage dealt by items and damage over time effects can now critical strike for extra damage. Additionally, gain 25% critical strike chance. If both Vulnerability and Jeweled Gauntlet are equipped, only rolls the critical strike chance of the augment that has the higher critical damage (or either if equal).",
+  "tier": "Gold"
+ },
+ {
+  "name": "Warmup Routine",
+  "description": "Replaces Flee with Warmup Routine. Warmup Routine: Warmup Routine",
+  "tier": "Silver"
+ },
+ {
+  "name": "Weighted Popoffs",
+  "description": "Hitting an enemy champion with an ability generates a stack of Popoff for 6 seconds, stacking up to 6 times. For each stack, your basic abilities' cooldowns progress faster. At maximum Popoff stacks, this value is doubled.",
+  "tier": "Silver"
+ },
+ {
+  "name": "We'll Be Right Back",
+  "description": "Replaces Flee with Time Stop. Time Stop: Time Stop",
+  "tier": "Gold"
+ },
+ {
+  "name": "Wild Fire",
+  "description": "Automatically cast Brand to an enemy champion within cr units. The bouncing fireball deals magic damage to the target (12 seconds cooldown). The fireball can bounce between you and enemy champions, up to several times.",
+  "tier": "Prismatic"
+ },
+ {
+  "name": "Willing Sacrifice",
+  "description": "When your ally drops below 30% of their maximum health, reduce your current health by 25% to grant them a shield equal to a percentage of your current health for 10 seconds.",
+  "tier": "Gold"
+ },
+ {
+  "name": "Wind Beneath Blade",
+  "description": "Gain 1.5 bonus movement speed per 1 Lethality or flat magic penetration, and 5 bonus movement speed per 5% armor penetration or magic penetration.",
+  "tier": "Silver"
+ },
+ {
+  "name": "Wisdom of Ages",
+  "description": "Grants 1 level upon selecting this augment and 1 additional level at the start of every other round. Additionally, the level cap for your champion is removed, allowing them to benefit from effects that scale past level 18, including stat growth. If this augment is picked after Round 4, gain 3 levels upon selecting the augment instead of 1.",
+  "tier": "Prismatic"
+ },
+ {
+  "name": "Witchful Thinking",
+  "description": "Grants ability power.",
+  "tier": "Silver"
+ },
+ {
+  "name": "With Haste",
+  "description": "Grants bonus movement speed based on your ability haste.",
+  "tier": "Gold"
+ },
+ {
+  "name": "Zealot",
+  "description": "Gain 25% (+ 5% per 100 AP) bonus attack speed and critical strike chance (+ 5% per 100 AP) critical strike chance based on your ability power.",
+  "tier": "Silver"
+ }
+]

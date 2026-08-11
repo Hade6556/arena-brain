@@ -1,6 +1,6 @@
 {
   "name": "@arena-brain/ocr",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "private": true,
   "type": "module",
   "main": "src/index.ts",
@@ -18,7 +18,8 @@
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "verify:corpus": "tsx scripts/verify-corpus.ts"
   },
   "dependencies": {
     "@arena-brain/shared": "workspace:*",
